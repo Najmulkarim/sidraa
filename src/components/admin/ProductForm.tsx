@@ -7,12 +7,13 @@ import { createPortal } from 'react-dom';
 import { addProductImage, saveProduct } from '@/actions/admin-catalog';
 import { PHOTO_ACCEPT, uploadProductPhoto } from '@/lib/upload-photo';
 import { slugify } from '@/lib/slug';
-import type { Category, Product, ProductImage as ProductImageRow, Variant } from '@/lib/types';
+import type { ActionState, Category, Product, ProductImage as ProductImageRow, Variant } from '@/lib/types';
 import { combinations, splitValues } from '@/lib/variations';
 import { ProductImage } from '../shop/ProductImage';
 import { CategoryFields } from './CategoryFields';
 import { TagField } from './TagField';
 import { DescriptionEditor } from './DescriptionEditor';
+import { NoteEditor } from './NoteEditor';
 import { DiscountFields } from './DiscountFields';
 import { RemoveVariationButton } from './RemoveVariationButton';
 import { StockOutFields } from './StockOutFields';
@@ -61,7 +62,44 @@ const same = (a: { color: string; size: string; option3: string }, b: { color: s
   a.color.toLowerCase() === b.color.toLowerCase() && a.size.toLowerCase() === b.size.toLowerCase() && a.option3.toLowerCase() === b.option3.toLowerCase();
 
 /** costs: the product's cost price and per-variation costs (staff-only data). */
-export function ProductForm({ product, variants, categories, images = [], costs, allTags = [] }: { product?: Product; variants?: Variant[]; categories: Category[]; images?: ProductImageRow[]; costs?: { product: number | null; variants: Record<string, number> }; allTags?: string[] }) {
+/**
+ * The note box above "About this item". One shop note is shared by every product
+ * set to "Shop note" (editing it here changes it everywhere); a product can
+ * instead have its own note, or none.
+ */
+function ProductNoteField({ mode: start, own, shopNote, state }: { mode: 'shop' | 'own' | 'none'; own: string; shopNote: string; state: ActionState }) {
+  const [mode, setMode] = useState(start);
+  const choice = (value: typeof mode, title: string, text: string) => (
+    <label className={`flex cursor-pointer gap-2.5 rounded-xl border p-3 text-sm transition ${mode === value ? 'border-brand bg-brand/5' : 'border-line hover:border-brand/50'}`}>
+      <input type="radio" name="noteMode" value={value} checked={mode === value} onChange={() => setMode(value)} className="mt-0.5 h-4 w-4 accent-[var(--brand)]" />
+      <span><span className="block font-semibold">{title}</span><span className="block text-[12.5px] text-muted">{text}</span></span>
+    </label>
+  );
+  return (
+    <div className="field">
+      <span className="label">Note <span className="font-normal text-muted">(a box on the product page, above <b>About this item</b>)</span></span>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {choice('shop', 'Shop note', 'The same note on every product')}
+        {choice('own', 'Own note', 'Different text on this product only')}
+        {choice('none', 'No note', 'Hide the note on this product')}
+      </div>
+      {/* Both boxes stay in the form, so switching back and forth keeps what was typed. */}
+      <div className={mode === 'shop' ? 'space-y-1' : 'hidden'}>
+        <NoteEditor name="shopNote" id="shopNote" defaultValue={shopNote} />
+        <p className="hint">Changing this text changes it on <b>every product</b> set to “Shop note”. Leave it empty to show no note on them.</p>
+        <FieldError state={state} name="shopNote" />
+      </div>
+      <div className={mode === 'own' ? 'space-y-1' : 'hidden'}>
+        <NoteEditor name="note" id="note" defaultValue={own || shopNote} />
+        <p className="hint">Only this product shows this text. Other products are not changed.</p>
+        <FieldError state={state} name="note" />
+      </div>
+      {mode === 'none' && <p className="hint">This product shows no note. The shop note stays on the other products.</p>}
+    </div>
+  );
+}
+
+export function ProductForm({ product, variants, categories, images = [], costs, allTags = [], shopNote = '' }: { product?: Product; variants?: Variant[]; categories: Category[]; images?: ProductImageRow[]; costs?: { product: number | null; variants: Record<string, number> }; allTags?: string[]; shopNote?: string }) {
   const { state, onSubmit, pending } = useKeepValuesAction(saveProduct);
   const [name, setName] = useState(product?.name ?? '');
   const [slug, setSlug] = useState(product?.slug ?? '');
@@ -204,6 +242,7 @@ export function ProductForm({ product, variants, categories, images = [], costs,
             </p>
             <FieldError state={state} name="description" />
           </div>
+          <ProductNoteField mode={product?.note_mode ?? 'shop'} own={product?.note ?? ''} shopNote={shopNote} state={state} />
         </section>
 
         {!product && <NewProductPhotos productId={newId} photos={newPhotos} onChange={setNewPhotos} productName={name} />}

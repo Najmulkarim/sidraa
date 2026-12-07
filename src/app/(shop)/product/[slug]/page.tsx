@@ -17,6 +17,7 @@ import { SeeMore } from '@/components/shop/SeeMore';
 import { Icon } from '@/components/icons';
 import { ProductReviews } from '@/components/shop/ProductReviews';
 import { Stars } from '@/components/shop/Stars';
+import { ProductNote } from '@/components/shop/ProductNote';
 
 export const revalidate = 300;
 
@@ -128,6 +129,7 @@ export default async function ProductPage({ params }: Props) {
 
   const details = (
     <>
+      <ProductNote note={product.note_mode === 'none' ? null : product.note_mode === 'own' ? product.note : settings.product_note} />
       {content.flow.length > 0 && (
         <section>
           <h2 className="mb-3 text-lg font-bold">About this item</h2>

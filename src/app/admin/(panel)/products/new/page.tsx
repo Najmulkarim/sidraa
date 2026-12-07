@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'New product' };
 
 export default async function NewProductPage() {
   const { supabase } = await requirePermission('catalog');
-  const [{ data }, allTags] = await Promise.all([supabase.from('categories').select('*').order('sort_order').order('name'), loadAllTags(supabase)]);
+  const [{ data }, allTags, { data: shop }] = await Promise.all([supabase.from('categories').select('*').order('sort_order').order('name'), loadAllTags(supabase), supabase.from('store_settings').select('product_note').eq('id', 1).maybeSingle<{ product_note: string | null }>()]);
   return (
     <div className="space-y-6">
       <header>
@@ -17,7 +17,7 @@ export default async function NewProductPage() {
         <h1 className="text-2xl font-bold tracking-tight">New product</h1>
         <p className="text-sm text-muted">Add the name, photos, variations and price, then create the product.</p>
       </header>
-      <ProductForm categories={(data ?? []) as Category[]} allTags={allTags} />
+      <ProductForm categories={(data ?? []) as Category[]} allTags={allTags} shopNote={shop?.product_note ?? ''} />
     </div>
   );
 }

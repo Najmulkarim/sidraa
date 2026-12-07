@@ -46,10 +46,19 @@ export async function saveProduct(_prev: ActionState, formData: FormData): Promi
     preorder_days: p.stockOutMode === 'preorder' ? (p.preorderDays ?? 7) : null,
     seo_title: p.seoTitle ?? null,
     seo_description: p.seoDescription ?? null,
+    // Its own note is kept only when chosen; otherwise the saved one stays untouched for later.
+    note: p.noteMode === 'own' ? (p.note ?? null) : undefined,
+    note_mode: p.noteMode,
     color_label: p.colorLabel,
     size_label: p.sizeLabel,
     option3_label: p.option3Label ?? null,
   };
+
+  // The shop note is written from here too (it is the same box on every product).
+  if (p.noteMode === 'shop' && formData.has('shopNote')) {
+    const { error: noteError } = await supabase.rpc('save_shop_product_note', { p_note: p.shopNote ?? '' });
+    if (noteError) return fail(noteError, 'save shop note');
+  }
 
   let productId = p.id;
   if (productId) {
@@ -235,6 +244,8 @@ type CopySource = {
   preorder_days: number | null;
   seo_title: string | null;
   seo_description: string | null;
+  note: string | null;
+  note_mode: 'shop' | 'own' | 'none';
   color_label: string;
   size_label: string;
   option3_label: string | null;
@@ -255,7 +266,7 @@ export async function duplicateProduct(productId: string): Promise<ActionState> 
   if (!id.success) return { ok: false, message: 'Invalid product.' };
   const { data, error: readError } = await supabase
     .from('products')
-    .select('name, slug, category_id, extra_category_ids, tags, description, base_price, compare_at_price, discount_style, stock_out_mode, preorder_days, seo_title, seo_description, color_label, size_label, option3_label, images:product_images(storage_path, alt, sort_order), variants:product_variants(sku, size, color, option3, image_path, price, is_active, sort_order)')
+    .select('name, slug, category_id, extra_category_ids, tags, description, base_price, compare_at_price, discount_style, stock_out_mode, preorder_days, seo_title, seo_description, note, note_mode, color_label, size_label, option3_label, images:product_images(storage_path, alt, sort_order), variants:product_variants(sku, size, color, option3, image_path, price, is_active, sort_order)')
     .eq('id', id.data)
     .single();
   if (readError || !data) return { ok: false, message: 'Product not found.' };
@@ -286,6 +297,8 @@ export async function duplicateProduct(productId: string): Promise<ActionState> 
       is_featured: false,
       seo_title: src.seo_title,
       seo_description: src.seo_description,
+      note: src.note,
+      note_mode: src.note_mode,
       color_label: src.color_label,
       size_label: src.size_label,
       option3_label: src.option3_label,

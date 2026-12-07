@@ -29,6 +29,8 @@ export type StoreSettings = {
   storefront: unknown;
   /** "Order" → Order0001; or a capitals prefix like SDR → SDR0001. */
   order_number_prefix: string;
+  /** The shop's note, shown on every product whose note_mode is 'shop'. */
+  product_note?: string | null;
 };
 
 export type Category = {
@@ -87,6 +89,10 @@ export type Product = {
   is_featured: boolean;
   seo_title: string | null;
   seo_description: string | null;
+  /** Optional note box on the product page (**bold**, [big]…[/big], [small]…[/small]); empty = none. */
+  note?: string | null;
+  /** Which note the product page shows: the shop's note, this product's own, or none. */
+  note_mode?: 'shop' | 'own' | 'none';
   color_label: string;
   size_label: string;
   option3_label: string | null;

@@ -18,7 +18,7 @@ import { collectionFilter, type CollectionRow } from './collections';
 import type { Category, DeliveryZone, ProductWithRelations, StoreSettings, Variant } from '@/lib/types';
 
 export const PRODUCT_SELECT =
-  'id, sku, category_id, extra_category_ids, name, slug, description, base_price, compare_at_price, discount_style, stock_out_mode, preorder_days, status, is_featured, seo_title, seo_description, color_label, size_label, option3_label, published_at, created_at, updated_at, rating_avg, rating_count,' +
+  'id, sku, category_id, extra_category_ids, name, slug, description, base_price, compare_at_price, discount_style, stock_out_mode, preorder_days, status, is_featured, seo_title, seo_description, note, note_mode, color_label, size_label, option3_label, published_at, created_at, updated_at, rating_avg, rating_count,' +
   ' category:categories(id, name, slug), images:product_images(id, storage_path, alt, sort_order),' +
   ' variants:product_variants(id, product_id, sku, size, color, option3, image_path, price, stock, is_active, sort_order)';
 
@@ -77,7 +77,7 @@ function cachedRead<T>(key: string, read: () => Promise<T>, fallback: T): () => 
 export const getSettings = cachedRead('settings', async (): Promise<StoreSettings> => {
   const { data, error } = await createPublicClient()
     .from('store_settings')
-    .select('store_name, tagline, logo_path, theme, phone, email, address, social, cod_terms, return_policy_days, order_ref_prefix, low_stock_threshold, fb_pixel_id, announcement, coupons_enabled, home_theme, storefront, order_number_prefix')
+    .select('store_name, tagline, logo_path, theme, phone, email, address, social, cod_terms, return_policy_days, order_ref_prefix, low_stock_threshold, fb_pixel_id, announcement, coupons_enabled, home_theme, storefront, order_number_prefix, product_note')
     .eq('id', 1)
     .maybeSingle();
   if (error || !data) throw new CatalogReadError(error?.message ?? 'store_settings row missing');
