@@ -160,7 +160,7 @@ export async function assignOrder(orderId: string, userId: string | null): Promi
   return { ok: true, message: userId ? 'Assigned.' : 'Unassigned.' };
 }
 
-/** Edit customer details (before shipping) and the paid amount. */
+/** Edit customer details (also while the parcel is with the courier) and the paid amount. */
 export async function editOrder(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase } = await requirePermission('orders');
   const parsed = editCustomerSchema.safeParse(formToObject(formData));

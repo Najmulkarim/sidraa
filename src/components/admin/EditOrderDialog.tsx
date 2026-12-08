@@ -9,7 +9,7 @@ import type { OrderRow } from './OrdersTable';
 import { FieldError, FormMessage, PendingButton, useKeepValuesAction } from './ui';
 import { DistrictInput } from '@/components/admin/DistrictList';
 
-/** Edit customer details (until the parcel goes to the courier) and the paid amount. */
+/** Edit customer details (also while the parcel is with the courier) and the paid amount. */
 export function EditOrderDialog({ order: o, editable, onClose, onSaved }: { order: OrderRow; editable: boolean; onClose: () => void; onSaved: (r: ActionState) => void }) {
   const { state, onSubmit, pending } = useKeepValuesAction(editOrder);
 
@@ -49,7 +49,12 @@ export function EditOrderDialog({ order: o, editable, onClose, onSaved }: { orde
           </div>
           <button type="button" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-soft" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
         </header>
-        {!editable && <p className="rounded-lg bg-soft px-3 py-2 text-[12.5px] text-muted">The parcel is already with the courier (or the order is closed), so only the paid amount can change.</p>}
+        {!editable && <p className="rounded-lg bg-soft px-3 py-2 text-[12.5px] text-muted">The order is closed, so only the paid amount can change.</p>}
+        {editable && o.status === 'shipped' && (
+          <p className="rounded-lg bg-warn/10 px-3 py-2 text-[12.5px] font-medium text-warn">
+            The parcel is already with the courier{o.courier_consignment_id ? ` (${o.courier_consignment_id})` : ''}. If you change the name, phone or address, change it in the courier panel too.
+          </p>
+        )}
         <input type="hidden" name="orderId" value={o.id} />
         <div className="grid gap-3 sm:grid-cols-2">
           {field('customerName', 'Customer name', o.customer_name, { maxLength: 80 })}

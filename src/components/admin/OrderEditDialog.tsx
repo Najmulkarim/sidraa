@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getOrderEditor, type EditorData } from '@/actions/admin-orders';
 import { COURIER_LABEL, type CourierName } from '@/lib/courier/types';
-import { isEditable } from '@/lib/order-status';
+import { canEditCustomer, isEditable } from '@/lib/order-status';
 import type { ActionState } from '@/lib/types';
 import { Icon } from '../icons';
 import { EditOrderDialog } from './EditOrderDialog';
@@ -31,7 +31,7 @@ export function OrderEditDialog({ order, onClose, onSaved }: { order: OrderRow; 
   }, [order.id, onClose]);
 
   const full = data?.ok && data.canEditItems && data.order && isEditable(data.order.status);
-  if (data && !full) return <EditOrderDialog order={order} editable={isEditable(order.status)} onClose={onClose} onSaved={onSaved} />;
+  if (data && !full) return <EditOrderDialog order={order} editable={canEditCustomer(order.status)} onClose={onClose} onSaved={onSaved} />;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-night/40 p-4" onClick={onClose}>

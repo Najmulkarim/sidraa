@@ -101,6 +101,15 @@ export function isEditable(status: OrderStatus): boolean {
   return ['pending', 'confirmed', 'processing', 'hold', 'ship_later'].includes(status);
 }
 
+/**
+ * Can the customer's name, phone and address still be changed? Also while the
+ * parcel is with the courier (In courier): staff then fix it in the courier's
+ * panel by hand. Not once the order is closed.
+ */
+export function canEditCustomer(status: OrderStatus): boolean {
+  return isEditable(status) || status === 'shipped';
+}
+
 /** Steps for the customer-facing progress bar. Hold / ship later sit at "confirmed". */
 export function progressSteps(status: OrderStatus): { key: OrderStatus; label: string; done: boolean; current: boolean }[] {
   const at = status === 'hold' || status === 'ship_later' ? 'confirmed' : status;
