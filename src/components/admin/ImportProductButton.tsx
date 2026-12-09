@@ -15,7 +15,7 @@ function SendBookmark() {
     ref.current?.setAttribute('href', bookmarkletHref(window.location.origin));
   }, []);
   return (
-    <a ref={ref} draggable onClick={(e) => e.preventDefault()} className="btn btn-primary btn-sm cursor-grab">Send to Sidraa</a>
+    <a ref={ref} draggable onClick={(e) => e.preventDefault()} className="btn btn-primary btn-sm cursor-grab">Send to my shop</a>
   );
 }
 
@@ -73,16 +73,16 @@ export function ImportProductButton() {
               <label htmlFor="import-link" className="label">Product link</label>
               <input id="import-link" type="url" required autoFocus value={link} onChange={(e) => { setLink(e.target.value); setBlocked(false); setSource(''); }} disabled={pending} placeholder="https://…" className="input" />
             </div>
-            {blocked && (
-              <div className="space-y-2 rounded-xl border border-line bg-soft p-3">
-                <p className="text-[13px] font-semibold">Easiest: a one-click button</p>
-                <ol className="list-decimal space-y-0.5 pl-5 text-[12.5px] text-muted">
-                  <li>Press <kbd className="rounded border border-line bg-white px-1">Ctrl</kbd> + <kbd className="rounded border border-line bg-white px-1">Shift</kbd> + <kbd className="rounded border border-line bg-white px-1">B</kbd> to show your bookmarks bar.</li>
-                  <li>Drag this button up to the bar (once only): <SendBookmark /></li>
-                  <li>On any product page, click it in the bar, then press Import.</li>
-                </ol>
-              </div>
-            )}
+            {/* Always offered: some sites send only part of the product to a link (the rest is drawn
+                in the browser), and only the button, pressed on the open page, gets it all. */}
+            <div className="space-y-2 rounded-xl border border-line bg-soft p-3">
+              <p className="text-[13px] font-semibold">{blocked ? 'Easiest: a one-click button' : 'Photos, colours or description missing? Use the one-click button'}</p>
+              <ol className="list-decimal space-y-0.5 pl-5 text-[12.5px] text-muted">
+                <li>Press <kbd className="rounded border border-line bg-white px-1">Ctrl</kbd> + <kbd className="rounded border border-line bg-white px-1">Shift</kbd> + <kbd className="rounded border border-line bg-white px-1">B</kbd> to show your bookmarks bar.</li>
+                <li>Drag this button up to the bar (once only): <SendBookmark /></li>
+                <li>On any product page, click it in the bar, then press Import.</li>
+              </ol>
+            </div>
             {blocked && (
               <div className="field">
                 <label htmlFor="import-source" className="label">Or paste the page source</label>

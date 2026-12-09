@@ -19,8 +19,8 @@ const PER_PAGE_OPTIONS = [24, 48, 96, 192, 480];
 const DEFAULT_PER_PAGE = 48;
 // The database returns at most 1000 rows per request, so bigger pages are read in steps.
 const READ_STEP = 1000;
-// Off for now; turn on to bring back the Import button (the code is kept).
-const SHOW_IMPORT = false;
+// Import a product from a link (as Draft).
+const SHOW_IMPORT = true;
 const STATUS_DOT: Record<ProductStatus, string> = { published: 'bg-ok', draft: 'bg-warn', archived: 'bg-muted' };
 const STATUS_FILTERS: { value: ProductStatus | ''; label: string }[] = [
   { value: '', label: 'All' },

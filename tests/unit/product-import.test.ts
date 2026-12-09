@@ -37,7 +37,7 @@ describe('product import', () => {
   it('reads a Shopify product without taking its price as Taka', () => {
     const body = { product: { title: 'Tee', body_html: '<b>Nice</b>', images: [{ id: 7, src: 'https://c.com/t.jpg' }], options: [{ name: 'Size' }], variants: [{ option1: 'M', price: '20.00', image_id: 7 }] } };
     const p = parseProductPage('', URL_US, body);
-    expect(p).toMatchObject({ name: 'Tee', description: 'Nice', price: null, colorLabel: 'Size' });
+    expect(p).toMatchObject({ name: 'Tee', description: '**Nice**', price: null, colorLabel: 'Size' });
     expect(p?.variants[0]).toMatchObject({ color: 'M', price: null, image: 'https://c.com/t.jpg' });
   });
 

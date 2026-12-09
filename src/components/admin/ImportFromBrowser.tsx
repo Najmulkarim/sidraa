@@ -5,10 +5,11 @@ import { useEffect, useState, useTransition } from 'react';
 import { importProduct } from '@/actions/admin-import';
 import { notify } from './Toaster';
 
-type Incoming = { url: string; source: string };
+/** source: the page as its server sends it; shown: the page as the browser drew it (newer bookmarks). */
+type Incoming = { url: string; source: string; shown?: string };
 
 /**
- * Receives a product page from the "Send to Sidraa" bookmark. Any website could
+ * Receives a product page from the "Send to my shop" bookmark. Any website could
  * send a message here, so nothing is created until staff press Import.
  */
 export function ImportFromBrowser() {
@@ -19,10 +20,10 @@ export function ImportFromBrowser() {
 
   useEffect(() => {
     function onMessage(e: MessageEvent) {
-      const d = e.data as { sidraaImport?: unknown; url?: unknown; source?: unknown } | null;
-      if (!d || d.sidraaImport !== 1 || typeof d.url !== 'string' || typeof d.source !== 'string') return;
-      setPage({ url: d.url, source: d.source });
-      (e.source as Window | null)?.postMessage('sidraa-received', e.origin);
+      const d = e.data as { shopImport?: unknown; url?: unknown; source?: unknown; shown?: unknown } | null;
+      if (!d || d.shopImport !== 1 || typeof d.url !== 'string' || typeof d.source !== 'string') return;
+      setPage({ url: d.url, source: d.source, shown: typeof d.shown === 'string' ? d.shown : undefined });
+      (e.source as Window | null)?.postMessage('shop-import-received', e.origin);
     }
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -33,7 +34,7 @@ export function ImportFromBrowser() {
     setError(null);
     start(async () => {
       try {
-        const r = await importProduct(page.url, page.source);
+        const r = await importProduct(page.url, page.source || undefined, page.shown);
         if (r.ok && r.values?.productId) {
           notify(true, r.message);
           router.push(`/admin/products/${r.values.productId}`);
@@ -62,7 +63,7 @@ export function ImportFromBrowser() {
           <button type="button" autoFocus disabled={pending} onClick={run} className="btn btn-primary w-full">{pending ? 'Importing…' : 'Import'}</button>
         </>
       ) : (
-        <p className="text-sm text-muted">Waiting for a product. Open a product page and press your “Send to Sidraa” bookmark.</p>
+        <p className="text-sm text-muted">Waiting for a product. Open a product page and press your “Send to my shop” bookmark.</p>
       )}
     </section>
   );

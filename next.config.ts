@@ -35,6 +35,8 @@ const securityHeaders = (frame: 'none' | 'self') => [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Product import (the Send to my shop bookmark) sends the page as the browser drew it: up to about 4 MB.
+  experimental: { serverActions: { bodySizeLimit: '5mb' } },
   images: {
     remotePatterns: [
       {

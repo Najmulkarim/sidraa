@@ -2,7 +2,7 @@ import 'server-only';
 import { lookup } from 'node:dns/promises';
 import { isBlockedAddress } from './address';
 
-const UA = 'Mozilla/5.0 (compatible; SidraaProductImport/1.0)';
+const UA = 'Mozilla/5.0 (compatible; ProductImport/1.0)';
 
 export class ImportError extends Error {}
 /** The site refuses this server; the same page can still be pasted from the person's own browser. */
