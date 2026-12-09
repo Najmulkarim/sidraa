@@ -37,7 +37,10 @@ describe('variations', () => {
     expect(canPick(shirt, { color: 'White' }, 'size', 'XL')).toBe(true);
   });
   it('opens on an in-stock colour', () => {
-    expect(initialSelection(shirt, optionGroups(shirt, {}))).toEqual({ color: 'Navy' });
+    // Nothing is chosen for the shopper; they pick colour and size themselves.
+    expect(initialSelection(shirt, optionGroups(shirt, {}))).toEqual({});
+    const oneColour = [v('Black', 'M'), v('Black', 'L')];
+    expect(initialSelection(oneColour, optionGroups(oneColour, {}))).toEqual({ color: 'Black' });
     const one = [v('', 'Free size')];
     expect(initialSelection(one, optionGroups(one, {}))).toEqual({ size: 'Free size' });
   });

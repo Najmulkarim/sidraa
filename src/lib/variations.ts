@@ -83,14 +83,16 @@ export function exists(variants: PickVariant[], sel: Selection, key: OptionKey, 
   return variants.some((v) => matches(v, next));
 }
 
-/** First choice to show: the first in-stock variant, so the page opens on something buyable. */
+/**
+ * What the page opens with: nothing picked, so the shopper chooses the colour
+ * and size themselves and never orders one they did not mean. Only a type with
+ * a single value (nothing to choose) is filled in.
+ */
 export function initialSelection(variants: PickVariant[], groups: OptionGroup[]): Selection {
-  const first = variants.find((v) => v.stock > 0) ?? variants[0];
-  if (!first) return {};
-  // Pre-select only the colour (it changes the photo); sizes are a conscious choice.
-  const colorGroup = groups.find((g) => g.key === 'color');
-  if (groups.length === 1 && groups[0]!.values.length === 1) return { [groups[0]!.key]: groups[0]!.values[0]!.value };
-  return colorGroup ? { color: first.color } : {};
+  if (!variants.length) return {};
+  const sel: Selection = {};
+  for (const g of groups) if (g.values.length === 1) sel[g.key] = g.values[0]!.value;
+  return sel;
 }
 
 /** Every combination of the given values, for the admin "Create combinations" button. */

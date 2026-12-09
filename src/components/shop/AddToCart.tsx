@@ -72,6 +72,8 @@ export function AddToCart({
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The option the shopper tried to buy without choosing: its row turns red until picked.
+  const [need, setNeed] = useState<OptionKey | null>(null);
   // Phones: once the buttons scroll off the top, a buy bar takes the bottom of the screen.
   const top = useRef<HTMLDivElement>(null);
   const buttons = useRef<HTMLDivElement>(null);
@@ -157,6 +159,7 @@ export function AddToCart({
     });
     setQty(1);
     setError(null);
+    setNeed(null);
     setAdded(false);
   }
 
@@ -164,6 +167,8 @@ export function AddToCart({
     if (!selected) {
       const missing = groups.find((g) => sel[g.key] === undefined);
       setError(`Choose a ${missing ? missing.label.toLowerCase() : 'option'} first.`);
+      setNeed(missing?.key ?? null);
+      if (missing) document.getElementById(`pick-${missing.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (!buyable(selected)) {
@@ -186,7 +191,7 @@ export function AddToCart({
 
   /** From the buy bar: an unpicked option is up the page, so take the shopper there. */
   function addFromBar(goToCheckout: boolean) {
-    if (!selected || !buyable(selected)) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (selected && !buyable(selected)) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     add(goToCheckout);
   }
 
@@ -229,12 +234,13 @@ export function AddToCart({
 
       <div className="space-y-5 xl:col-start-1 xl:row-start-2">
       {groups.map((g) => (
-        <fieldset key={g.key} className="space-y-2.5">
-          <legend className="label mb-2">
+        <fieldset key={g.key} id={`pick-${g.key}`} className={`scroll-mt-28 rounded-xl transition ${need === g.key ? 'bg-bad/5 p-3 ring-2 ring-bad/60' : ''}`}>
+          {/* float keeps the legend inside the box instead of on its top edge */}
+          <legend className="label float-left mb-2.5 w-full">
             {g.label}
-            {sel[g.key] ? <span className="font-normal text-muted">: {sel[g.key]}</span> : null}
+            {sel[g.key] ? <span className="font-normal text-muted">: {sel[g.key]}</span> : <span className={`font-normal ${need === g.key ? 'font-semibold text-bad' : 'text-muted'}`}>: Please choose one</span>}
           </legend>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={g.label}>
+          <div className="clear-left flex flex-wrap gap-2" role="radiogroup" aria-label={g.label}>
             {g.values.map((o) => {
               const active = sel[g.key] === o.value;
               const anyStock = variants.some((v) => v[g.key] === o.value && buyable(v));
