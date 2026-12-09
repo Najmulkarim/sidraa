@@ -393,6 +393,22 @@ export function fromShopify(body: unknown, base: string, onlyTaka: (currency: un
 }
 
 /** Pulls everything it can from the page. null when the page does not describe a product. */
+const COLOUR = /colou?r|shade|রং|রঙ/i;
+
+/**
+ * Colour always goes in the first slot (the one shown on top with photos on
+ * the product page), whatever order the other site lists its options in:
+ * a page with Size first and Color second becomes Color, then Size.
+ */
+export function colourFirst(p: ImportedProduct): void {
+  if (!p.colorLabel || COLOUR.test(p.colorLabel)) return;
+  const slot = p.sizeLabel && COLOUR.test(p.sizeLabel) ? 'size' : p.option3Label && COLOUR.test(p.option3Label) ? 'option3' : null;
+  if (!slot) return;
+  if (slot === 'size') [p.colorLabel, p.sizeLabel] = [p.sizeLabel, p.colorLabel];
+  else [p.colorLabel, p.option3Label] = [p.option3Label, p.colorLabel];
+  p.variants = p.variants.map((v) => ({ ...v, color: v[slot], [slot]: v.color }));
+}
+
 export function parseProductPage(html: string, url: string, shopify?: unknown): ImportedProduct | null {
   const host = (() => { try { return new URL(url).hostname; } catch { return ''; } })();
   const currency = meta(html, 'product:price:currency', 'og:price:currency');
@@ -409,6 +425,8 @@ export function parseProductPage(html: string, url: string, shopify?: unknown): 
   if (p.compareAt != null && (!(p.taka || onlyTaka(currency)) || p.price === null || p.compareAt <= p.price)) p.compareAt = null;
   const og = absolute(meta(html, 'og:image', 'og:image:secure_url', 'twitter:image'), url);
   p.images = unique([...p.images, ...p.variants.map((v) => v.image).filter((u): u is string => !!u), ...(og ? [og] : [])]).slice(0, MAX_IMAGES);
+
+  colourFirst(p);
 
   // Fit the shop's limits; the same combination twice would be refused.
   const seen = new Set<string>();
