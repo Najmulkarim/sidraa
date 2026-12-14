@@ -26,11 +26,11 @@ async function loadAdSpend(db: Db, from: string, to: string): Promise<AdExpense[
 const money = (v: number | null) => (v === null ? '—' : formatTaka(v));
 const x = (v: number | null) => (v === null ? '—' : `${v.toFixed(2)}x`);
 
-/** The e-helper look: charcoal, teal glow, white. One shade per idea, used the same way across the page. */
-const C = { ink: '#111315', teal: '#22d3c5', fb: '#1e293b', sales: '#14b8a6', cost: '#64748b', gross: '#0d9488', kept: '#22d3c5', loss: '#e11d48', even: '#5eead4', orders: '#0d9488', pink: '#0f766e' };
+/** The Sidraa look: night, brand-pink glow, white. One shade per idea, used the same way across the page. */
+const C = { ink: '#1a1626', teal: '#e30363', fb: '#1a1626', sales: '#e30363', cost: '#64748b', gross: '#b1024d', kept: '#e30363', loss: '#e11d48', even: '#ff7aa8', orders: '#b1024d', pink: '#890c48' };
 const dark = (glow = C.teal, at = '100% 0%') => ({ background: `radial-gradient(circle at ${at}, ${glow}59, transparent 58%), ${C.ink}` });
 
-/** The faint rounded squares in the corner of the brand picture. */
+/** Faint rounded squares in the header corner. */
 function Tiles() {
   return (
     <div className="pointer-events-none absolute right-0 top-0 grid grid-cols-4 gap-2 p-2 opacity-60 [mask-image:linear-gradient(225deg,#000,transparent_70%)]" aria-hidden>
@@ -42,7 +42,7 @@ function Tiles() {
 function Pill({ v, goodDown = false, onColour = false, suffix = '' }: { v: number | null | undefined; goodDown?: boolean; onColour?: boolean; suffix?: string }) {
   if (v === null || v === undefined || v === 0) return null;
   const good = goodDown ? v < 0 : v > 0;
-  const tone = onColour ? (good ? 'bg-[#22d3c5]/15 text-[#5eead4]' : 'bg-[#e11d48]/20 text-[#fda4af]') : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad';
+  const tone = onColour ? (good ? 'bg-[#22c55e]/15 text-[#86efac]' : 'bg-[#f97316]/20 text-[#fdba74]') : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad';
   return <span className={`inline-block rounded-full px-1.5 py-px text-[10.5px] font-bold ${tone}`} title="Change from the period before">{v > 0 ? '▲' : '▼'} {Math.abs(v)}%{suffix}</span>;
 }
 
@@ -132,7 +132,7 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
   const paying = s.roas !== null && s.breakEvenRoas !== null ? s.roas >= s.breakEvenRoas : null;
   const maxSpend = Math.max(1, ...r.daily.map((d) => d.spend));
   const maxSourceOrders = Math.max(1, ...r.sources.map((x) => x.orders));
-  const sourceColour = { website: C.teal, landing: '#0d9488', manual: '#334155' } as Record<string, string>;
+  const sourceColour = { website: C.teal, landing: '#b1024d', manual: '#4b4560' } as Record<string, string>;
   const gauge = s.roas !== null && s.breakEvenRoas !== null ? Math.max(s.roas, s.breakEvenRoas) * 1.25 : 0;
 
   return (
@@ -141,9 +141,9 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
         <Tiles />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <Link href={back} className="text-[12px] font-medium text-white/60 hover:text-[#5eead4]">← Reports</Link>
+            <Link href={back} className="text-[12px] font-medium text-white/60 hover:text-[#ff7aa8]">← Reports</Link>
             <h1 className="flex items-center gap-2 text-lg font-extrabold tracking-tight md:text-xl">
-              <span className="grid h-8 w-8 place-items-center rounded-xl border text-white" style={{ background: `linear-gradient(160deg, ${C.teal}, #0f3b38 70%)`, borderColor: `${C.teal}66`, boxShadow: `0 0 24px ${C.teal}40` }}><Icon name="facebook" size={16} /></span>
+              <span className="grid h-8 w-8 place-items-center rounded-xl border text-white" style={{ background: `linear-gradient(160deg, ${C.teal}, #4a0a2c 70%)`, borderColor: `${C.teal}66`, boxShadow: `0 0 24px ${C.teal}40` }}><Icon name="facebook" size={16} /></span>
               <span>Facebook <span style={{ color: C.teal }}>Ad report</span></span>
             </h1>
             <p className="flex max-w-2xl items-center gap-2 text-[12px] text-white/60"><span className="h-px w-5 shrink-0" style={{ background: C.teal }} />
@@ -165,22 +165,22 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
       {/* ROAS first: the number that says whether the ads pay. */}
       <section className="grid gap-3 md:grid-cols-3">
         <RoasCard title="ROAS · delivered" value={x(s.roas)} delta={diff(s.roas, p.roas)}
-          glow={paying === false ? C.loss : C.teal} tone={paying === false ? '#fb7185' : C.teal}
+          glow={paying === false ? '#f97316' : C.teal} tone={paying === false ? '#fdba74' : '#ff7aa8'}
           sub={`${formatTaka(s.sales)} delivered sales ÷ ${formatTaka(s.spend)} ad spend`}>
-          {paying !== null && <span className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold" style={{ background: paying ? C.teal : C.loss, color: paying ? C.ink : '#fff' }}>{paying ? '✓ Ads are paying' : '✕ Ads are losing money'}</span>}
+          {paying !== null && <span className="rounded-full px-2 py-0.5 text-[10.5px] font-extrabold" style={{ background: paying ? C.teal : '#f97316', color: '#fff' }}>{paying ? '✓ Ads are paying' : '✕ Ads are losing money'}</span>}
         </RoasCard>
-        <RoasCard title="ROAS · all orders placed" value={x(s.roasOrdered)} delta={diff(s.roasOrdered, p.roasOrdered)} glow="#0d9488"
+        <RoasCard title="ROAS · all orders placed" value={x(s.roasOrdered)} delta={diff(s.roasOrdered, p.roasOrdered)} glow="#b1024d"
           sub={`${formatTaka(s.orderValue)} ordered ÷ ${formatTaka(s.spend)} · as Facebook counts it, before cancels and returns`} />
         <RoasCard title="Break-even ROAS" value={x(s.breakEvenRoas)} glow="#64748b" tone="#cbd5e1"
           sub={s.breakEvenRoas === null ? 'Shows once orders are delivered.' : `Below ${x(s.breakEvenRoas)} the ads cost more than the products earn.`}>
           {gauge > 0 && (
             <div className="w-full pt-1">
               <div className="relative h-2 rounded-full bg-white/10">
-                <span className="absolute inset-y-0 left-0 rounded-full" style={{ background: `linear-gradient(90deg, #0d9488, ${C.teal})`, width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
+                <span className="absolute inset-y-0 left-0 rounded-full" style={{ background: `linear-gradient(90deg, #b1024d, ${C.teal})`, width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
                 <span className="hidden" style={{ width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
                 <span className="absolute -top-1 h-4 w-1 rounded bg-white" style={{ left: `${(s.breakEvenRoas! / gauge) * 100}%` }} title="Break-even" />
               </div>
-              <p className="mt-1 text-[10.5px] text-white/60">Teal bar = your ROAS ({x(s.roas)}) · white mark = break-even</p>
+              <p className="mt-1 text-[10.5px] text-white/60">Pink bar = your ROAS ({x(s.roas)}) · white mark = break-even</p>
             </div>
           )}
         </RoasCard>
@@ -196,9 +196,9 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
             <Sign>=</Sign>
             <Step label="Gross profit" colour={C.gross} value={s.grossProfit} delta={change(s.grossProfit, p.grossProfit)} sub={s.sales ? `${Math.round((s.grossProfit / s.sales) * 100)}% of sales` : ''} />
             <Sign>−</Sign>
-            <Step label="Ad spend" colour="#334155" value={s.spend} delta={change(s.spend, p.spend)} goodDown sub={`${r.expenses.length} payment${r.expenses.length === 1 ? '' : 's'} · ${formatTaka(Math.round(s.spend / Math.max(1, days.length)))}/day`} />
+            <Step label="Ad spend" colour="#4b4560" value={s.spend} delta={change(s.spend, p.spend)} goodDown sub={`${r.expenses.length} payment${r.expenses.length === 1 ? '' : 's'} · ${formatTaka(Math.round(s.spend / Math.max(1, days.length)))}/day`} />
             <Sign>=</Sign>
-            <Step label="Profit after ads" solid colour={s.profitAfterAds >= 0 ? C.teal : '#fb7185'} value={s.profitAfterAds} delta={change(s.profitAfterAds, p.profitAfterAds)}
+            <Step label="Profit after ads" solid colour={s.profitAfterAds >= 0 ? '#ff7aa8' : '#fdba74'} value={s.profitAfterAds} delta={change(s.profitAfterAds, p.profitAfterAds)}
               sub={s.sales ? `${Math.round((s.profitAfterAds / s.sales) * 100)}% of sales kept` : ''} />
           </div>
 
@@ -207,14 +207,14 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
               <p className="mb-1.5 text-[11.5px] font-semibold">Every ৳100 of delivered sales</p>
               <div className="flex h-5 overflow-hidden rounded-full text-[10.5px] font-bold text-white" role="img"
                 aria-label={`Of delivered sales: product cost ${share(productCost)}%, ads ${share(s.spend)}%, profit ${share(Math.max(0, s.profitAfterAds))}%`}>
-                {([[share(productCost), C.cost, 'Product cost'], [Math.min(share(s.spend), 100 - share(productCost)), C.fb, 'Ads'], [share(Math.max(0, s.profitAfterAds)), '#0d9488', 'Kept']] as const).map(([w, bg, name]) => w > 0 && (
+                {([[share(productCost), C.cost, 'Product cost'], [Math.min(share(s.spend), 100 - share(productCost)), C.fb, 'Ads'], [share(Math.max(0, s.profitAfterAds)), '#b1024d', 'Kept']] as const).map(([w, bg, name]) => w > 0 && (
                   <span key={name} className="grid place-items-center overflow-hidden whitespace-nowrap" style={{ width: `${w}%`, background: bg }} title={`${name} ${w}%`}>{w >= 12 ? `${name} ${w}%` : w >= 6 ? `${w}%` : ''}</span>
                 ))}
               </div>
               <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
                 <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: C.cost }} /> Product cost <b>৳{Math.round(share(productCost))}</b></li>
                 <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: C.fb }} /> Ads <b>৳{Math.round(s.adShare ?? 0)}</b></li>
-                <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: s.profitAfterAds >= 0 ? '#0d9488' : C.loss }} /> {s.profitAfterAds >= 0 ? 'Kept' : 'Lost'} <b>৳{Math.round(share(Math.abs(s.profitAfterAds)))}</b></li>
+                <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: s.profitAfterAds >= 0 ? '#b1024d' : C.loss }} /> {s.profitAfterAds >= 0 ? 'Kept' : 'Lost'} <b>৳{Math.round(share(Math.abs(s.profitAfterAds)))}</b></li>
               </ul>
             </div>
           )}
@@ -246,8 +246,8 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
                         <td className="w-[38%] py-1.5 pr-3">
                           {d.spend ? (
                             <div className="flex items-center gap-2">
-                              <span className="h-1.5 rounded-full" style={{ width: `${Math.max(6, (d.spend / maxSpend) * 100)}%`, background: `linear-gradient(90deg, #0d9488, ${C.teal})` }} />
-                              <span className="whitespace-nowrap text-[11px] font-semibold" style={{ color: '#0d9488' }}>{formatTaka(d.spend)}</span>
+                              <span className="h-1.5 rounded-full" style={{ width: `${Math.max(6, (d.spend / maxSpend) * 100)}%`, background: `linear-gradient(90deg, #b1024d, ${C.teal})` }} />
+                              <span className="whitespace-nowrap text-[11px] font-semibold" style={{ color: '#b1024d' }}>{formatTaka(d.spend)}</span>
                             </div>
                           ) : <span className="text-muted">—</span>}
                         </td>
@@ -277,7 +277,7 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
                       <p className="truncate text-[12px] font-semibold">{e.note || e.reference || 'Advertising'}</p>
                       <p className="text-[10.5px] text-muted">{formatDate(e.spent_on)} · {PAID_VIA[e.paid_via as keyof typeof PAID_VIA] ?? e.paid_via}</p>
                     </div>
-                    <span className="whitespace-nowrap text-[13px] font-extrabold" style={{ color: '#0d9488' }}>{formatTaka(Number(e.amount))}</span>
+                    <span className="whitespace-nowrap text-[13px] font-extrabold" style={{ color: '#b1024d' }}>{formatTaka(Number(e.amount))}</span>
                   </li>
                 ))}
               </ul>
