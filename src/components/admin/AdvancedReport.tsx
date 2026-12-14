@@ -14,7 +14,7 @@ const SELECT = 'id, status, total, created_at, confirmed_at, shipped_at, deliver
 const MAX = 30_000;
 
 /** Every order placed in the period (deleted ones never count), read 1,000 at a time. */
-async function loadOrders(db: Db, from: string, to: string): Promise<ReportOrder[]> {
+export async function loadOrders(db: Db, from: string, to: string): Promise<ReportOrder[]> {
   const out: ReportOrder[] = [];
   for (let at = 0; at < MAX; at += 1000) {
     const { data, error } = await db.from('orders').select(SELECT).is('deleted_at', null)
@@ -38,7 +38,7 @@ async function returningPhones(db: Db, phones: string[], before: string): Promis
   return seen;
 }
 
-const daysBetween = (from: string, to: string) => {
+export const daysBetween = (from: string, to: string) => {
   const out: string[] = [];
   for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d);
   return out;
@@ -86,6 +86,7 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker basePath={basePath} preset={range.preset} from={range.from} to={range.to} today={dhakaToday()} />
+          <Link href={`/admin/reports/facebook-ads?${new URLSearchParams({ range: range.preset, from: range.from, to: range.to })}`} className="btn btn-primary btn-sm"><Icon name="facebook" size={14} /> Facebook Ad report</Link>
           <a href={`/admin/export/orders?${qs}`} className="btn btn-outline btn-sm">Orders CSV</a>
           <a href="/admin/export/products" className="btn btn-outline btn-sm">Products CSV</a>
         </div>
@@ -176,7 +177,7 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
   );
 }
 
-function Kpi({ icon, label, value, sub, delta, points = false, goodDown = false }: { icon: IconName; label: string; value: string; sub?: string; delta?: number | null; points?: boolean; goodDown?: boolean }) {
+export function Kpi({ icon, label, value, sub, delta, points = false, goodDown = false }: { icon: IconName; label: string; value: string; sub?: string; delta?: number | null; points?: boolean; goodDown?: boolean }) {
   const good = delta === null || delta === undefined || delta === 0 ? null : goodDown ? delta < 0 : delta > 0;
   return (
     <div className="card p-4">
@@ -195,7 +196,7 @@ function Kpi({ icon, label, value, sub, delta, points = false, goodDown = false 
   );
 }
 
-function Card({ title, icon, note, children }: { title: string; icon: IconName; note?: string; children: ReactNode }) {
+export function Card({ title, icon, note, children }: { title: string; icon: IconName; note?: string; children: ReactNode }) {
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
@@ -210,7 +211,7 @@ function Card({ title, icon, note, children }: { title: string; icon: IconName; 
   );
 }
 
-function Empty({ text = 'No orders in this period.' }: { text?: string }) {
+export function Empty({ text = 'No orders in this period.' }: { text?: string }) {
   return <p className="py-6 text-center text-sm text-muted">{text}</p>;
 }
 
@@ -219,7 +220,7 @@ function Rate({ v }: { v: number | null }) {
   return <span className={`font-semibold ${v >= 85 ? 'text-ok' : v >= 70 ? 'text-warn' : 'text-bad'}`}>{v}%</span>;
 }
 
-function MiniTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+export function MiniTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13px]">
