@@ -86,7 +86,6 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker basePath={basePath} preset={range.preset} from={range.from} to={range.to} today={dhakaToday()} />
-          <Link href={`/admin/reports/facebook-ads?${new URLSearchParams({ range: range.preset, from: range.from, to: range.to })}`} className="btn btn-primary btn-sm"><Icon name="facebook" size={14} /> Facebook Ad report</Link>
           <a href={`/admin/export/orders?${qs}`} className="btn btn-outline btn-sm">Orders CSV</a>
           <a href="/admin/export/products" className="btn btn-outline btn-sm">Products CSV</a>
         </div>
