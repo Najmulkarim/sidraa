@@ -261,7 +261,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-tint text-brand"><Icon name="tag" size={17} /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-night text-accent shadow-[0_6px_16px_-8px_var(--brand)]"><Icon name="cash" size={17} /></span>
             <div>
               <h2 className="text-lg font-bold leading-tight">Expenses</h2>
               <p className="text-[12.5px] text-muted">Ads, salaries, rent and the rest — by the day you paid. Parcel charges and COD fees are added automatically.</p>
