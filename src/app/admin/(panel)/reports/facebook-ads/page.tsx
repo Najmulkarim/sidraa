@@ -26,13 +26,23 @@ async function loadAdSpend(db: Db, from: string, to: string): Promise<AdExpense[
 const money = (v: number | null) => (v === null ? '—' : formatTaka(v));
 const x = (v: number | null) => (v === null ? '—' : `${v.toFixed(2)}x`);
 
-/** One colour per idea, used the same way across the page. */
-const C = { fb: '#1877f2', sales: '#7c3aed', cost: '#64748b', gross: '#0d9488', kept: '#16a34a', loss: '#e11d48', even: '#f59e0b', orders: '#ea580c', pink: '#db2777' };
+/** The e-helper look: charcoal, teal glow, white. One shade per idea, used the same way across the page. */
+const C = { ink: '#111315', teal: '#22d3c5', fb: '#1e293b', sales: '#14b8a6', cost: '#64748b', gross: '#0d9488', kept: '#22d3c5', loss: '#e11d48', even: '#5eead4', orders: '#0d9488', pink: '#0f766e' };
+const dark = (glow = C.teal, at = '100% 0%') => ({ background: `radial-gradient(circle at ${at}, ${glow}59, transparent 58%), ${C.ink}` });
+
+/** The faint rounded squares in the corner of the brand picture. */
+function Tiles() {
+  return (
+    <div className="pointer-events-none absolute right-0 top-0 grid grid-cols-4 gap-3 p-3 opacity-60 [mask-image:linear-gradient(225deg,#000,transparent_70%)]" aria-hidden>
+      {Array.from({ length: 12 }, (_, i) => <span key={i} className="h-14 w-14 rounded-2xl border border-white/10" style={{ background: `${C.teal}14` }} />)}
+    </div>
+  );
+}
 
 function Pill({ v, goodDown = false, onColour = false, suffix = '' }: { v: number | null | undefined; goodDown?: boolean; onColour?: boolean; suffix?: string }) {
   if (v === null || v === undefined || v === 0) return null;
   const good = goodDown ? v < 0 : v > 0;
-  const tone = onColour ? 'bg-white/20 text-white' : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad';
+  const tone = onColour ? (good ? 'bg-[#22d3c5]/15 text-[#5eead4]' : 'bg-[#e11d48]/20 text-[#fda4af]') : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad';
   return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`} title="Change from the period before">{v > 0 ? '▲' : '▼'} {Math.abs(v)}%{suffix}</span>;
 }
 
@@ -43,24 +53,22 @@ function Sign({ children }: { children: string }) {
 function Step({ label, value, sub, delta, goodDown = false, colour, solid = false }: { label: string; value: number; sub?: string; delta?: number | null; goodDown?: boolean; colour: string; solid?: boolean }) {
   return (
     <div className="relative overflow-hidden rounded-2xl border p-4"
-      style={solid ? { background: `linear-gradient(135deg, ${colour}, ${colour}cc)`, borderColor: colour, color: '#fff' } : { background: `${colour}12`, borderColor: `${colour}40` }}>
+      style={solid ? { ...dark(colour), borderColor: `${colour}66`, color: '#fff' } : { background: `${colour}10`, borderColor: `${colour}38` }}>
       <span className="absolute inset-x-0 top-0 h-1" style={{ background: colour }} aria-hidden />
-      <p className={`text-[12px] font-bold uppercase tracking-wide ${solid ? 'text-white/85' : ''}`} style={solid ? undefined : { color: colour }}>{label}</p>
-      <p className={`mt-1 font-extrabold leading-tight ${solid ? 'text-[1.8rem]' : 'text-[1.4rem]'}`}>{formatTaka(value)}</p>
-      {sub && <p className={`mt-0.5 text-[11.5px] ${solid ? 'text-white/85' : 'text-muted'}`}>{sub}</p>}
+      <p className={`text-[12px] font-bold uppercase tracking-wide ${solid ? 'text-white/70' : ''}`} style={solid ? undefined : { color: colour }}>{label}</p>
+      <p className={`mt-1 font-extrabold leading-tight ${solid ? 'text-[1.8rem]' : 'text-[1.4rem]'}`} style={solid ? { color: colour } : undefined}>{formatTaka(value)}</p>
+      {sub && <p className={`mt-0.5 text-[11.5px] ${solid ? 'text-white/60' : 'text-muted'}`}>{sub}</p>}
       {delta !== undefined && <div className="mt-2"><Pill v={delta} goodDown={goodDown} onColour={solid} /></div>}
     </div>
   );
 }
 
-function RoasCard({ title, value, sub, delta, from, to, children }: { title: string; value: string; sub: string; delta?: number | null; from: string; to: string; children?: ReactNode }) {
+function RoasCard({ title, value, sub, delta, glow, tone = '#fff', children }: { title: string; value: string; sub: string; delta?: number | null; glow: string; tone?: string; children?: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl p-5 text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
-      <span className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10" aria-hidden />
-      <span className="absolute -bottom-12 right-10 h-24 w-24 rounded-full bg-white/10" aria-hidden />
-      <p className="relative text-[12px] font-bold uppercase tracking-wider text-white/85">{title}</p>
-      <p className="relative mt-1 text-[2.8rem] font-black leading-none">{value}</p>
-      <p className="relative mt-2 text-[12.5px] text-white/90">{sub}</p>
+    <div className="relative overflow-hidden rounded-2xl border p-5 text-white shadow-sm" style={{ ...dark(glow), borderColor: `${glow}55` }}>
+      <p className="relative flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.18em] text-white/60"><span className="h-px w-5" style={{ background: glow }} />{title}</p>
+      <p className="relative mt-2 text-[2.8rem] font-black leading-none" style={{ color: tone }}>{value}</p>
+      <p className="relative mt-2 text-[12.5px] text-white/65">{sub}</p>
       <div className="relative mt-2 flex flex-wrap items-center gap-2">{delta !== undefined && <Pill v={delta} onColour suffix=" vs before" />}{children}</div>
     </div>
   );
@@ -71,11 +79,11 @@ function ColourKpi({ icon, label, value, sub, delta, goodDown = false, colour }:
     <div className="card relative overflow-hidden p-4">
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: colour }} aria-hidden />
       <div className="flex items-center justify-between gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${colour}1f`, color: colour }}><Icon name={icon} size={17} /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: C.ink, color: C.teal }}><Icon name={icon} size={17} /></span>
         <Pill v={delta} goodDown={goodDown} />
       </div>
       <p className="mt-2 text-[12.5px] font-medium text-muted">{label}</p>
-      <p className="text-[1.5rem] font-extrabold leading-tight" style={{ color: colour }}>{value}</p>
+      <p className="text-[1.5rem] font-extrabold leading-tight">{value}</p>
       {sub && <p className="mt-0.5 text-[12px] text-muted">{sub}</p>}
     </div>
   );
@@ -85,7 +93,7 @@ function Panel({ title, note, icon, colour, children }: { title: string; note?: 
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-3 border-b border-line px-5 py-3.5" style={{ background: `linear-gradient(90deg, ${colour}14, transparent)` }}>
-        <span className="grid h-9 w-9 place-items-center rounded-xl text-white" style={{ background: colour }}><Icon name={icon} size={16} /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ background: C.ink, color: C.teal }}><Icon name={icon} size={16} /></span>
         <div>
           <h2 className="font-semibold leading-tight">{title}</h2>
           {note && <p className="text-[12px] text-muted">{note}</p>}
@@ -124,21 +132,21 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
   const paying = s.roas !== null && s.breakEvenRoas !== null ? s.roas >= s.breakEvenRoas : null;
   const maxSpend = Math.max(1, ...r.daily.map((d) => d.spend));
   const maxSourceOrders = Math.max(1, ...r.sources.map((x) => x.orders));
-  const sourceColour = { website: C.fb, landing: C.sales, manual: C.orders } as Record<string, string>;
+  const sourceColour = { website: C.teal, landing: '#0d9488', manual: '#334155' } as Record<string, string>;
   const gauge = s.roas !== null && s.breakEvenRoas !== null ? Math.max(s.roas, s.breakEvenRoas) * 1.25 : 0;
 
   return (
     <div className="space-y-6">
-      <header className="relative overflow-hidden rounded-2xl p-5 text-white shadow-sm md:p-6" style={{ background: `linear-gradient(120deg, ${C.fb}, ${C.sales})` }}>
-        <span className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10" aria-hidden />
-        <span className="absolute bottom-[-60px] left-1/3 h-36 w-36 rounded-full bg-white/10" aria-hidden />
+      <header className="relative overflow-hidden rounded-2xl p-5 text-white shadow-sm md:p-7" style={dark(C.teal, '90% 0%')}>
+        <Tiles />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <Link href={back} className="text-[13px] font-medium text-white/80 hover:text-white">← Reports</Link>
+            <Link href={back} className="text-[13px] font-medium text-white/60 hover:text-[#5eead4]">← Reports</Link>
             <h1 className="flex items-center gap-2.5 text-2xl font-extrabold tracking-tight md:text-[1.75rem]">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#1877f2]"><Icon name="facebook" size={22} /></span> Facebook Ad report
+              <span className="grid h-11 w-11 place-items-center rounded-2xl border text-white" style={{ background: `linear-gradient(160deg, ${C.teal}, #0f3b38 70%)`, borderColor: `${C.teal}66`, boxShadow: `0 0 24px ${C.teal}40` }}><Icon name="facebook" size={22} /></span>
+              <span>Facebook <span style={{ color: C.teal }}>Ad report</span></span>
             </h1>
-            <p className="max-w-2xl text-[13.5px] text-white/85">
+            <p className="flex max-w-2xl items-center gap-2 text-[13px] text-white/60"><span className="h-px w-8 shrink-0" style={{ background: C.teal }} />
               Ad money spent {formatDate(range.from)} – {formatDate(range.to)} against the orders placed in the same days · compared with the {days.length} day{days.length === 1 ? '' : 's'} before.
             </p>
           </div>
@@ -157,28 +165,29 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
       {/* ROAS first: the number that says whether the ads pay. */}
       <section className="grid gap-4 md:grid-cols-3">
         <RoasCard title="ROAS · delivered" value={x(s.roas)} delta={diff(s.roas, p.roas)}
-          from={paying === false ? C.loss : C.kept} to={paying === false ? '#be123c' : C.gross}
+          glow={paying === false ? C.loss : C.teal} tone={paying === false ? '#fb7185' : C.teal}
           sub={`${formatTaka(s.sales)} delivered sales ÷ ${formatTaka(s.spend)} ad spend`}>
-          {paying !== null && <span className="rounded-full bg-white px-2.5 py-0.5 text-[11.5px] font-extrabold" style={{ color: paying ? C.kept : C.loss }}>{paying ? '✓ Ads are paying' : '✕ Ads are losing money'}</span>}
+          {paying !== null && <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-extrabold" style={{ background: paying ? C.teal : C.loss, color: paying ? C.ink : '#fff' }}>{paying ? '✓ Ads are paying' : '✕ Ads are losing money'}</span>}
         </RoasCard>
-        <RoasCard title="ROAS · all orders placed" value={x(s.roasOrdered)} delta={diff(s.roasOrdered, p.roasOrdered)} from={C.fb} to="#4f46e5"
+        <RoasCard title="ROAS · all orders placed" value={x(s.roasOrdered)} delta={diff(s.roasOrdered, p.roasOrdered)} glow="#0d9488"
           sub={`${formatTaka(s.orderValue)} ordered ÷ ${formatTaka(s.spend)} · as Facebook counts it, before cancels and returns`} />
-        <RoasCard title="Break-even ROAS" value={x(s.breakEvenRoas)} from={C.even} to={C.orders}
+        <RoasCard title="Break-even ROAS" value={x(s.breakEvenRoas)} glow="#64748b" tone="#cbd5e1"
           sub={s.breakEvenRoas === null ? 'Shows once orders are delivered.' : `Below ${x(s.breakEvenRoas)} the ads cost more than the products earn.`}>
           {gauge > 0 && (
             <div className="w-full pt-1">
-              <div className="relative h-2.5 rounded-full bg-white/30">
-                <span className="absolute inset-y-0 left-0 rounded-full bg-white" style={{ width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
-                <span className="absolute -top-1 h-4.5 w-1 rounded bg-ink" style={{ left: `${(s.breakEvenRoas! / gauge) * 100}%` }} title="Break-even" />
+              <div className="relative h-2.5 rounded-full bg-white/10">
+                <span className="absolute inset-y-0 left-0 rounded-full" style={{ background: `linear-gradient(90deg, #0d9488, ${C.teal})`, width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
+                <span className="hidden" style={{ width: `${Math.min(100, (s.roas! / gauge) * 100)}%` }} />
+                <span className="absolute -top-1 h-4.5 w-1 rounded bg-white" style={{ left: `${(s.breakEvenRoas! / gauge) * 100}%` }} title="Break-even" />
               </div>
-              <p className="mt-1 text-[11px] text-white/85">White bar = your ROAS ({x(s.roas)}) · dark mark = break-even</p>
+              <p className="mt-1 text-[11px] text-white/85">Teal bar = your ROAS ({x(s.roas)}) · white mark = break-even</p>
             </div>
           )}
         </RoasCard>
       </section>
 
       {/* The totals as a money flow: sales, minus product cost, minus ads, what is left. */}
-      <Panel title="Where the money went" icon="cash" colour={C.sales} note="Delivered sales, minus what the products cost, minus the ads = what the shop kept.">
+      <Panel title="Where the money went" icon="cash" colour={C.teal} note="Delivered sales, minus what the products cost, minus the ads = what the shop kept.">
         <div className="space-y-5">
           <div className="grid items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1.2fr]">
             <Step label="Delivered sales" colour={C.sales} value={s.sales} delta={change(s.sales, p.sales)} sub={`${formatTaka(s.orderValue)} ordered in all`} />
@@ -187,9 +196,9 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
             <Sign>=</Sign>
             <Step label="Gross profit" colour={C.gross} value={s.grossProfit} delta={change(s.grossProfit, p.grossProfit)} sub={s.sales ? `${Math.round((s.grossProfit / s.sales) * 100)}% of sales` : ''} />
             <Sign>−</Sign>
-            <Step label="Ad spend" colour={C.fb} value={s.spend} delta={change(s.spend, p.spend)} goodDown sub={`${r.expenses.length} payment${r.expenses.length === 1 ? '' : 's'} · ${formatTaka(Math.round(s.spend / Math.max(1, days.length)))}/day`} />
+            <Step label="Ad spend" colour="#334155" value={s.spend} delta={change(s.spend, p.spend)} goodDown sub={`${r.expenses.length} payment${r.expenses.length === 1 ? '' : 's'} · ${formatTaka(Math.round(s.spend / Math.max(1, days.length)))}/day`} />
             <Sign>=</Sign>
-            <Step label="Profit after ads" solid colour={s.profitAfterAds >= 0 ? C.kept : C.loss} value={s.profitAfterAds} delta={change(s.profitAfterAds, p.profitAfterAds)}
+            <Step label="Profit after ads" solid colour={s.profitAfterAds >= 0 ? C.teal : '#fb7185'} value={s.profitAfterAds} delta={change(s.profitAfterAds, p.profitAfterAds)}
               sub={s.sales ? `${Math.round((s.profitAfterAds / s.sales) * 100)}% of sales kept` : ''} />
           </div>
 
@@ -198,14 +207,14 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
               <p className="mb-2 text-[12.5px] font-semibold">Every ৳100 of delivered sales</p>
               <div className="flex h-7 overflow-hidden rounded-full text-[11.5px] font-bold text-white" role="img"
                 aria-label={`Of delivered sales: product cost ${share(productCost)}%, ads ${share(s.spend)}%, profit ${share(Math.max(0, s.profitAfterAds))}%`}>
-                {([[share(productCost), C.cost, 'Product cost'], [Math.min(share(s.spend), 100 - share(productCost)), C.fb, 'Ads'], [share(Math.max(0, s.profitAfterAds)), C.kept, 'Kept']] as const).map(([w, bg, name]) => w > 0 && (
+                {([[share(productCost), C.cost, 'Product cost'], [Math.min(share(s.spend), 100 - share(productCost)), C.fb, 'Ads'], [share(Math.max(0, s.profitAfterAds)), '#0d9488', 'Kept']] as const).map(([w, bg, name]) => w > 0 && (
                   <span key={name} className="grid place-items-center overflow-hidden whitespace-nowrap" style={{ width: `${w}%`, background: bg }} title={`${name} ${w}%`}>{w >= 12 ? `${name} ${w}%` : w >= 6 ? `${w}%` : ''}</span>
                 ))}
               </div>
               <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px]">
                 <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: C.cost }} /> Product cost <b>৳{Math.round(share(productCost))}</b></li>
                 <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: C.fb }} /> Ads <b>৳{Math.round(s.adShare ?? 0)}</b></li>
-                <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: s.profitAfterAds >= 0 ? C.kept : C.loss }} /> {s.profitAfterAds >= 0 ? 'Kept' : 'Lost'} <b>৳{Math.round(share(Math.abs(s.profitAfterAds)))}</b></li>
+                <li className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded-full" style={{ background: s.profitAfterAds >= 0 ? '#0d9488' : C.loss }} /> {s.profitAfterAds >= 0 ? 'Kept' : 'Lost'} <b>৳{Math.round(share(Math.abs(s.profitAfterAds)))}</b></li>
               </ul>
             </div>
           )}
@@ -213,15 +222,15 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
       </Panel>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <ColourKpi icon="cart" colour={C.orders} label="Orders" value={String(s.orders)} delta={change(s.orders, p.orders)}
+        <ColourKpi icon="cart" colour={C.teal} label="Orders" value={String(s.orders)} delta={change(s.orders, p.orders)}
           sub={`${s.delivered} delivered${s.active ? ` · ${s.active} on the way` : ''}`} />
-        <ColourKpi icon="tag" colour={C.pink} label="Cost per order" value={money(s.costPerOrder)} delta={diff(s.costPerOrder, p.costPerOrder)} goodDown sub="ad spend ÷ orders placed" />
-        <ColourKpi icon="check" colour={C.gross} label="Cost per delivered order" value={money(s.costPerDelivered)} delta={diff(s.costPerDelivered, p.costPerDelivered)} goodDown sub="ad spend ÷ orders delivered" />
-        <ColourKpi icon="facebook" colour={C.fb} label="Ad spend per day" value={formatTaka(Math.round(s.spend / Math.max(1, days.length)))} sub={`${formatTaka(s.spend)} over ${days.length} day${days.length === 1 ? '' : 's'}`} />
+        <ColourKpi icon="tag" colour={C.teal} label="Cost per order" value={money(s.costPerOrder)} delta={diff(s.costPerOrder, p.costPerOrder)} goodDown sub="ad spend ÷ orders placed" />
+        <ColourKpi icon="check" colour={C.teal} label="Cost per delivered order" value={money(s.costPerDelivered)} delta={diff(s.costPerDelivered, p.costPerDelivered)} goodDown sub="ad spend ÷ orders delivered" />
+        <ColourKpi icon="facebook" colour={C.teal} label="Ad spend per day" value={formatTaka(Math.round(s.spend / Math.max(1, days.length)))} sub={`${formatTaka(s.spend)} over ${days.length} day${days.length === 1 ? '' : 's'}`} />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Day by day" icon="calendar" colour={C.orders} note="Ad money and orders placed each day. ROAS = ordered ÷ ad spend; red is below break-even.">
+        <Panel title="Day by day" icon="calendar" colour={C.teal} note="Ad money and orders placed each day. ROAS = ordered ÷ ad spend; red is below break-even.">
           {days.length ? (
             <div className="max-h-[460px] overflow-y-auto">
               <table className="w-full text-[13px]">
@@ -237,8 +246,8 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
                         <td className="w-[38%] py-2 pr-3">
                           {d.spend ? (
                             <div className="flex items-center gap-2">
-                              <span className="h-2 rounded-full" style={{ width: `${Math.max(6, (d.spend / maxSpend) * 100)}%`, background: C.fb }} />
-                              <span className="whitespace-nowrap text-[12px] font-semibold" style={{ color: C.fb }}>{formatTaka(d.spend)}</span>
+                              <span className="h-2 rounded-full" style={{ width: `${Math.max(6, (d.spend / maxSpend) * 100)}%`, background: `linear-gradient(90deg, #0d9488, ${C.teal})` }} />
+                              <span className="whitespace-nowrap text-[12px] font-semibold" style={{ color: '#0d9488' }}>{formatTaka(d.spend)}</span>
                             </div>
                           ) : <span className="text-muted">—</span>}
                         </td>
@@ -258,23 +267,23 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
           ) : <Empty />}
         </Panel>
         <div className="space-y-6">
-          <Panel title="Ad payments" icon="facebook" colour={C.fb} note="From Accounting → Expenses, category Advertising.">
+          <Panel title="Ad payments" icon="facebook" colour={C.teal} note="From Accounting → Expenses, category Advertising.">
             {r.expenses.length ? (
               <ul className="max-h-[280px] space-y-2 overflow-y-auto">
                 {r.expenses.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: `${C.fb}33`, background: `${C.fb}0d` }}>
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white" style={{ background: C.fb }}><Icon name="facebook" size={15} /></span>
+                  <li key={e.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={{ borderColor: `${C.teal}40`, background: `${C.teal}0d` }}>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: C.ink, color: C.teal }}><Icon name="facebook" size={15} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold">{e.note || e.reference || 'Advertising'}</p>
                       <p className="text-[11.5px] text-muted">{formatDate(e.spent_on)} · {PAID_VIA[e.paid_via as keyof typeof PAID_VIA] ?? e.paid_via}</p>
                     </div>
-                    <span className="whitespace-nowrap text-[14px] font-extrabold" style={{ color: C.fb }}>{formatTaka(Number(e.amount))}</span>
+                    <span className="whitespace-nowrap text-[14px] font-extrabold" style={{ color: '#0d9488' }}>{formatTaka(Number(e.amount))}</span>
                   </li>
                 ))}
               </ul>
             ) : <Empty text="No ad payments in these days." />}
           </Panel>
-          <Panel title="Where orders came from" icon="external" colour={C.sales}>
+          <Panel title="Where orders came from" icon="external" colour={C.teal}>
             <ul className="space-y-3">
               {r.sources.map((src) => {
                 const colour = sourceColour[src.key] ?? C.cost;
