@@ -116,7 +116,7 @@ export function PaymentPicker({ options, choice, onChange, total, errors, values
               </button>{' '}
               <span className="text-muted">({TYPE_LABEL[manual.type] ?? manual.type}{copied ? ' · copied' : ' · tap to copy'})</span>
             </li>
-            <li>Enter the number you sent from and the Transaction ID (TrxID) from the SMS below.</li>
+            <li>Enter the number you sent from, then the Transaction ID (TrxID) from the SMS <b>or</b> a screenshot of the payment — either one is enough.</li>
           </ol>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="field">
@@ -125,13 +125,13 @@ export function PaymentPicker({ options, choice, onChange, total, errors, values
               {errors.paymentSender && <p className="error">{errors.paymentSender}</p>}
             </div>
             <div className="field">
-              <label htmlFor="paymentTrxId" className="label">Transaction ID (TrxID)</label>
-              <input id="paymentTrxId" name="paymentTrxId" required maxLength={30} autoComplete="off" placeholder="e.g. 9JK7A2B3CD" defaultValue={values.paymentTrxId} className="input font-mono uppercase" aria-invalid={!!errors.paymentTrxId} />
+              <label htmlFor="paymentTrxId" className="label">Transaction ID (TrxID) {proof && <span className="font-normal text-muted">(optional — screenshot added)</span>}</label>
+              <input id="paymentTrxId" name="paymentTrxId" required={!proof} maxLength={30} autoComplete="off" placeholder="e.g. 9JK7A2B3CD" defaultValue={values.paymentTrxId} className="input font-mono uppercase" aria-invalid={!!errors.paymentTrxId} />
               {errors.paymentTrxId && <p className="error">{errors.paymentTrxId}</p>}
             </div>
           </div>
           <div className="field">
-            <span className="label">Payment screenshot <span className="font-normal text-muted">(optional)</span></span>
+            <span className="label">Payment screenshot <span className="font-normal text-muted">(or instead of the TrxID)</span></span>
             <label className={`flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-3 transition hover:border-brand ${proof ? 'border-brand bg-brand/5' : 'border-line'}`}>
               <input ref={proofInput} type="file" name="paymentProof" accept="image/*" className="sr-only" onChange={(e) => pickProof(e.target.files?.[0])} />
               {proof ? (
@@ -142,7 +142,7 @@ export function PaymentPicker({ options, choice, onChange, total, errors, values
               )}
               <span className="min-w-0 text-[13.5px]">
                 <b className="block truncate">{proof ? 'Screenshot added' : 'Add a screenshot of the payment'}</b>
-                <span className="text-[12.5px] text-muted">{proof ? 'Tap to choose another' : `The ${NAME[choice.method]} success screen helps us confirm faster`}</span>
+                <span className="text-[12.5px] text-muted">{proof ? 'Tap to choose another' : `No TrxID? Add the ${NAME[choice.method]} success screen instead`}</span>
               </span>
             </label>
             {proof && <button type="button" onClick={clearProof} className="mt-1 w-fit text-[12.5px] font-semibold text-bad underline">Remove screenshot</button>}

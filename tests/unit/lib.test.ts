@@ -208,9 +208,11 @@ describe('checkout payment fields', () => {
     const r = checkoutSchema.safeParse(base);
     expect(r.success && r.data.paymentMethod).toBe('cod');
   });
-  it('manual bKash needs the sender number and a TrxID', async () => {
+  it('manual bKash needs the sender number; a TrxID, if given, must look right (a screenshot can replace it)', async () => {
     const { checkoutSchema } = await import('@/lib/validation');
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'bkash', paymentMode: 'manual' }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'bkash', paymentMode: 'manual', paymentSender: '01811222333' }).success).toBe(true);
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'bkash', paymentMode: 'manual', paymentSender: '01811222333', paymentTrxId: 'AB' }).success).toBe(false);
     const ok = checkoutSchema.safeParse({ ...base, paymentMethod: 'bkash', paymentMode: 'manual', paymentSender: '01811222333', paymentTrxId: ' 9jk7a2b3cd ' });
     expect(ok.success && ok.data.paymentTrxId).toBe('9JK7A2B3CD');
   });

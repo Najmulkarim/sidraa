@@ -78,6 +78,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   if (proof && (!proof.type.startsWith('image/') || slipProblem(proof))) {
     return { ok: false, message: 'The payment screenshot must be a photo of at most 4 MB.', fieldErrors: { paymentProof: 'Choose a smaller photo' }, values };
   }
+  // A manual payment needs one proof: the Transaction ID or a screenshot (either is enough).
+  if (mode === 'manual' && !input.paymentTrxId && !proof) {
+    return { ok: false, message: 'Enter the Transaction ID or add a screenshot of the payment.', fieldErrors: { paymentTrxId: 'Enter the Transaction ID or add a screenshot below' }, values };
+  }
   if (mode === 'manual' && input.paymentTrxId) {
     const { data: used } = await admin.from('orders').select('id').eq('payment_method', input.paymentMethod).ilike('payment_trx_id', input.paymentTrxId).limit(1);
     if (used?.length) return { ok: false, message: 'This Transaction ID was already used for another order.', fieldErrors: { paymentTrxId: 'Already used' }, values };

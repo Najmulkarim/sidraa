@@ -96,7 +96,8 @@ export const checkoutSchema = z.object({
   if (!p.paymentMode) ctx.addIssue({ code: 'custom', path: ['paymentMethod'], message: 'Choose how you will pay' });
   if (p.paymentMode === 'manual') {
     if (!p.paymentSender || !normalizeBdPhone(p.paymentSender)) ctx.addIssue({ code: 'custom', path: ['paymentSender'], message: 'Enter the number you sent the money from' });
-    if (!p.paymentTrxId || !/^[A-Z0-9]{6,20}$/.test(p.paymentTrxId)) ctx.addIssue({ code: 'custom', path: ['paymentTrxId'], message: 'Enter the Transaction ID from the payment SMS' });
+    // The TrxID may be left out when a screenshot is added instead (checked in placeOrder, which sees the file).
+    if (p.paymentTrxId && !/^[A-Z0-9]{6,20}$/.test(p.paymentTrxId)) ctx.addIssue({ code: 'custom', path: ['paymentTrxId'], message: 'Check the Transaction ID from the payment SMS' });
   }
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
