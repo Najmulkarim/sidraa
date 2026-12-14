@@ -137,8 +137,8 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
 
   return (
     <div className="space-y-4">
-      <header className="relative overflow-hidden rounded-2xl px-4 py-3.5 text-white shadow-sm md:px-5 md:py-4" style={dark(C.teal, '90% 0%')}>
-        <Tiles />
+      <header className="relative z-20 rounded-2xl px-4 py-3.5 text-white shadow-sm md:px-5 md:py-4" style={dark(C.teal, '90% 0%')}>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl" aria-hidden><Tiles /></div>
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <Link href={back} className="text-[12px] font-medium text-white/60 hover:text-[#ff7aa8]">← Reports</Link>
