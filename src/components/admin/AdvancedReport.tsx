@@ -44,7 +44,8 @@ export const daysBetween = (from: string, to: string) => {
   return out;
 };
 
-const COLORS: Record<Outcome, string> = { delivered: '#16a34a', active: '#2563eb', returned: '#e11d48', cancelled: '#7c8696' };
+/** Outcome colours in the shop's brand: delivered in the brand colour, on the way in its lighter accent, returned in night, cancelled in grey. */
+const COLORS: Record<Outcome, string> = { delivered: 'var(--brand)', active: 'var(--accent)', returned: 'var(--night)', cancelled: '#cbd5e1' };
 const pctText = (v: number | null) => (v === null ? '—' : `${v}%`);
 
 /** The whole report for the period in the URL (default: last 30 days). */
@@ -76,18 +77,28 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
   const qs = new URLSearchParams({ from: range.from, to: range.to }).toString();
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <header className="relative z-20 rounded-2xl bg-night px-4 py-3.5 text-white shadow-sm md:px-5 md:py-4">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl" aria-hidden>
+          <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-brand/35 blur-3xl" />
+          <div className="absolute -bottom-24 left-1/4 h-48 w-48 rounded-full bg-brand/15 blur-3xl" />
+        </div>
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
-          <p className="text-sm text-muted">
+          <h1 className="flex items-center gap-2 text-lg font-extrabold tracking-tight md:text-xl">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-white shadow-[0_0_20px_-4px_var(--brand)]"><Icon name="chart" size={16} /></span> Reports
+          </h1>
+          <p className="flex max-w-2xl items-center gap-2 text-[12px] text-white/60"><span className="h-px w-5 shrink-0 bg-brand" />
             Orders placed {formatDate(range.from)} – {formatDate(range.to)} (Dhaka time) and what became of them · compared with the {days.length} day{days.length === 1 ? '' : 's'} before.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker basePath={basePath} preset={range.preset} from={range.from} to={range.to} today={dhakaToday()} />
-          <a href={`/admin/export/orders?${qs}`} className="btn btn-outline btn-sm">Orders CSV</a>
-          <a href="/admin/export/products" className="btn btn-outline btn-sm">Products CSV</a>
+          <div className="rounded-xl bg-white/95 p-1 text-ink shadow-sm">
+            <DateRangePicker basePath={basePath} preset={range.preset} from={range.from} to={range.to} today={dhakaToday()} />
+          </div>
+          <a href={`/admin/export/orders?${qs}`} className="btn btn-sm border border-white/25 bg-white/5 text-white hover:bg-white/15">Orders CSV</a>
+          <a href="/admin/export/products" className="btn btn-sm border border-white/25 bg-white/5 text-white hover:bg-white/15">Products CSV</a>
+        </div>
         </div>
       </header>
 
@@ -114,7 +125,7 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
         <DailyStack daily={r.daily} />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Order journey" icon="truck" note="How far the period's orders got.">
           <Funnel steps={r.funnel} />
         </Card>
@@ -134,7 +145,7 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
         {r.products.length ? <ProductReportTable rows={r.products} money /> : <Empty />}
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Categories" icon="tag">
           {r.categories.length ? (
             <MiniTable head={['Category', 'Units', 'Ordered', 'Profit', 'Return']}
@@ -153,7 +164,7 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
         <Heatmap heat={r.heat} />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Staff" icon="user" note="Orders assigned to each person.">
           {r.staff.length ? (
             <MiniTable head={['Staff', 'Orders', 'Delivered', 'Success', 'Cancel']}
@@ -179,9 +190,10 @@ export async function AdvancedReport({ supabase, sp, basePath }: { supabase: Db;
 export function Kpi({ icon, label, value, sub, delta, points = false, goodDown = false }: { icon: IconName; label: string; value: string; sub?: string; delta?: number | null; points?: boolean; goodDown?: boolean }) {
   const good = delta === null || delta === undefined || delta === 0 ? null : goodDown ? delta < 0 : delta > 0;
   return (
-    <div className="card p-4">
+    <div className="card relative overflow-hidden px-3.5 py-3">
+      <span className="absolute inset-y-0 left-0 w-1 bg-brand" aria-hidden />
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Icon name={icon} size={14} /> {label}</p>
+        <p className="flex items-center gap-2 text-[12px] font-medium text-muted"><span className="grid h-7 w-7 place-items-center rounded-lg bg-night text-accent"><Icon name={icon} size={14} /></span> {label}</p>
         {delta !== undefined && delta !== null && (
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${good === null ? 'bg-soft text-muted' : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad'}`}
             title="Change from the period before">
@@ -189,8 +201,8 @@ export function Kpi({ icon, label, value, sub, delta, points = false, goodDown =
           </span>
         )}
       </div>
-      <p className="mt-1 text-[1.6rem] font-bold leading-tight">{value}</p>
-      {sub && <p className="mt-0.5 text-[12px] text-muted">{sub}</p>}
+      <p className="mt-1.5 text-[1.35rem] font-extrabold leading-tight">{value}</p>
+      {sub && <p className="mt-0.5 text-[11.5px] text-muted">{sub}</p>}
     </div>
   );
 }
@@ -198,14 +210,14 @@ export function Kpi({ icon, label, value, sub, delta, points = false, goodDown =
 export function Card({ title, icon, note, children }: { title: string; icon: IconName; note?: string; children: ReactNode }) {
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-tint text-brand"><Icon name={icon} size={16} /></span>
+      <div className="flex items-center gap-2.5 border-b border-line bg-[linear-gradient(90deg,var(--tint),transparent)] px-4 py-2.5">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-night text-accent"><Icon name={icon} size={14} /></span>
         <div>
-          <h2 className="font-semibold leading-tight">{title}</h2>
-          {note && <p className="text-[12px] text-muted">{note}</p>}
+          <h2 className="text-[14px] font-semibold leading-tight">{title}</h2>
+          {note && <p className="text-[11px] text-muted">{note}</p>}
         </div>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
@@ -310,7 +322,7 @@ function Heatmap({ heat }: { heat: number[][] }) {
               <span className="self-center text-[11px] font-medium">{names[d]}</span>
               {heat[d]!.map((v, h) => (
                 <span key={h} className="aspect-square rounded-[3px]" title={`${names[d]} ${hourName(h)}: ${v} order${v === 1 ? '' : 's'}`}
-                  style={{ background: v ? `rgba(225, 29, 72, ${0.12 + (v / max) * 0.88})` : 'var(--color-soft)' }} />
+                  style={{ background: v ? `color-mix(in oklab, var(--brand) ${Math.round(12 + (v / max) * 88)}%, transparent)` : 'var(--color-soft)' }} />
               ))}
             </div>
           ))}
