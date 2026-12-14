@@ -79,7 +79,7 @@ function ColourKpi({ icon, label, value, sub, delta, goodDown = false, colour }:
     <div className="card relative overflow-hidden px-3.5 py-3">
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: colour }} aria-hidden />
       <div className="flex items-center justify-between gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ background: C.ink, color: C.teal }}><Icon name={icon} size={14} /></span>
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name={icon} size={14} /></span>
         <Pill v={delta} goodDown={goodDown} />
       </div>
       <p className="mt-1.5 text-[11.5px] font-medium text-muted">{label}</p>
@@ -93,7 +93,7 @@ function Panel({ title, note, icon, colour, children }: { title: string; note?: 
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-line px-4 py-2.5" style={{ background: `linear-gradient(90deg, ${colour}14, transparent)` }}>
-        <span className="grid h-7 w-7 place-items-center rounded-lg" style={{ background: C.ink, color: C.teal }}><Icon name={icon} size={14} /></span>
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name={icon} size={14} /></span>
         <div>
           <h2 className="text-[14px] font-semibold leading-tight">{title}</h2>
           {note && <p className="text-[11px] text-muted">{note}</p>}
@@ -272,7 +272,7 @@ export default async function FacebookAdReportPage({ searchParams }: { searchPar
               <ul className="max-h-[220px] space-y-1.5 overflow-y-auto">
                 {r.expenses.map((e) => (
                   <li key={e.id} className="flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5" style={{ borderColor: `${C.teal}40`, background: `${C.teal}0d` }}>
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md" style={{ background: C.ink, color: C.teal }}><Icon name="facebook" size={12} /></span>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name="facebook" size={12} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold">{e.note || e.reference || 'Advertising'}</p>
                       <p className="text-[10.5px] text-muted">{formatDate(e.spent_on)} · {PAID_VIA[e.paid_via as keyof typeof PAID_VIA] ?? e.paid_via}</p>

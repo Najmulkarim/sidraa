@@ -193,7 +193,7 @@ export function Kpi({ icon, label, value, sub, delta, points = false, goodDown =
     <div className="card relative overflow-hidden px-3.5 py-3">
       <span className="absolute inset-y-0 left-0 w-1 bg-brand" aria-hidden />
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-[12px] font-medium text-muted"><span className="grid h-7 w-7 place-items-center rounded-lg bg-night text-accent"><Icon name={icon} size={14} /></span> {label}</p>
+        <p className="flex items-center gap-2 text-[12px] font-medium text-muted"><span className="grid h-7 w-7 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name={icon} size={14} /></span> {label}</p>
         {delta !== undefined && delta !== null && (
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${good === null ? 'bg-soft text-muted' : good ? 'bg-ok/12 text-ok' : 'bg-bad/10 text-bad'}`}
             title="Change from the period before">
@@ -211,7 +211,7 @@ export function Card({ title, icon, note, children }: { title: string; icon: Ico
   return (
     <section className="card overflow-hidden">
       <div className="flex items-center gap-2.5 border-b border-line bg-[linear-gradient(90deg,var(--tint),transparent)] px-4 py-2.5">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-night text-accent"><Icon name={icon} size={14} /></span>
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name={icon} size={14} /></span>
         <div>
           <h2 className="text-[14px] font-semibold leading-tight">{title}</h2>
           {note && <p className="text-[11px] text-muted">{note}</p>}

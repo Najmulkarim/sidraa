@@ -72,7 +72,7 @@ export function ExpenseManager({ expenses, today }: { expenses: Expense[]; today
         <span className="absolute inset-y-0 left-0 w-1 bg-brand" aria-hidden />
         <div className="flex items-center justify-between gap-2 border-b border-line bg-[linear-gradient(90deg,var(--tint),transparent)] px-4 py-2.5 sm:px-5">
           <h3 className="flex items-center gap-2 text-[14px] font-semibold">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-night text-accent"><Icon name={f.id ? 'pencil' : 'plus'} size={14} /></span>
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_12%,white)] text-brand ring-1 ring-brand/15"><Icon name={f.id ? 'pencil' : 'plus'} size={14} /></span>
             {f.id ? 'Edit expense' : 'Add an expense'}
           </h3>
           {f.id && <button type="button" onClick={() => setF(blank(today))} className="text-[13px] text-muted underline">Cancel editing</button>}
