@@ -8,6 +8,7 @@ import { normalizeBdPhone } from '@/lib/phone';
 import { bkashCreate, BkashError } from '@/lib/payments/bkash';
 import { readPaymentSettings } from '@/lib/payments/settings';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { slipUrl } from '@/lib/payment-slip';
 import type { ActionState } from '@/lib/types';
 import { fieldErrors, formToObject } from '@/lib/validation';
 
@@ -96,4 +97,47 @@ export async function verifyPayment(orderId: string, received: boolean): Promise
   revalidatePath('/admin/orders');
   revalidatePath(`/admin/orders/${o.id}`);
   return { ok: true, message: received ? 'Marked as paid.' : 'Marked as not received — collect cash on delivery.' };
+}
+
+export type PaymentDetails = {
+  publicRef: string;
+  customerName: string;
+  customerPhone: string;
+  total: number;
+  paid: number;
+  method: string;
+  mode: string | null;
+  status: string;
+  sender: string | null;
+  trxId: string | null;
+  /** A link to the customer's payment screenshot that works for 10 minutes. */
+  proofUrl: string | null;
+};
+
+/** Orders list: what the customer sent for an online payment, for the payment popup. */
+export async function getPaymentDetails(orderId: string): Promise<{ ok: true; details: PaymentDetails } | { ok: false; message: string }> {
+  await requirePermission('orders');
+  if (!z.uuid().safeParse(orderId).success) return { ok: false, message: 'Invalid order.' };
+  const { data: o } = await createAdminClient()
+    .from('orders')
+    .select('public_ref, customer_name, customer_phone, total, paid_amount, payment_method, payment_mode, payment_status, payment_sender, payment_trx_id, payment_proof_path')
+    .eq('id', orderId)
+    .maybeSingle<{ public_ref: string; customer_name: string; customer_phone: string; total: number | string; paid_amount: number | string | null; payment_method: string; payment_mode: string | null; payment_status: string; payment_sender: string | null; payment_trx_id: string | null; payment_proof_path: string | null }>();
+  if (!o) return { ok: false, message: 'Order not found.' };
+  return {
+    ok: true,
+    details: {
+      publicRef: o.public_ref,
+      customerName: o.customer_name,
+      customerPhone: o.customer_phone,
+      total: Number(o.total),
+      paid: Number(o.paid_amount ?? 0),
+      method: o.payment_method,
+      mode: o.payment_mode,
+      status: o.payment_status,
+      sender: o.payment_sender,
+      trxId: o.payment_trx_id,
+      proofUrl: (await slipUrl(o.payment_proof_path)) ?? null,
+    },
+  };
 }

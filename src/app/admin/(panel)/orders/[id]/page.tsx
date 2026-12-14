@@ -12,6 +12,7 @@ import { requirePermission } from '@/lib/auth';
 import { formatDateTime, formatTaka } from '@/lib/format';
 import { isEditable, STATUS_LABEL } from '@/lib/order-status';
 import { formatBdPhone } from '@/lib/phone';
+import { slipUrl } from '@/lib/payment-slip';
 import type { Order, OrderHistory, OrderItem } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Order' };
@@ -126,7 +127,7 @@ export default async function OrderDetailPage({ params, searchParams }: { params
 
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Payment</h2>
-            <PaymentPanel order={order} canEdit={can.has('orders_edit')} />
+            <PaymentPanel order={order} canEdit={can.has('orders_edit')} proofUrl={await slipUrl((order as { payment_proof_path?: string | null }).payment_proof_path)} />
           </section>
 
           <section className="card p-5">

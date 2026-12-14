@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatTaka } from '@/lib/format';
+import { shrinkPhoto } from '@/lib/upload-photo';
 import type { PaymentOptions } from '@/lib/payments/settings';
 
 export type PayChoice = { method: 'cod' | 'bkash' | 'nagad'; mode: 'manual' | 'merchant' | null };
@@ -23,13 +24,38 @@ export function defaultChoice(o: PaymentOptions): PayChoice {
 /**
  * Payment section of checkout: cash on delivery, bKash or Nagad; for an
  * online wallet either the automatic gateway or a manual Send Money with
- * the Transaction ID. Posts paymentMethod / paymentMode / paymentSender / paymentTrxId.
+ * the Transaction ID and, if they like, a screenshot of the payment.
+ * Posts paymentMethod / paymentMode / paymentSender / paymentTrxId / paymentProof.
  */
 export function PaymentPicker({ options, choice, onChange, total, errors, values }: {
   options: PaymentOptions; choice: PayChoice; onChange: (c: PayChoice) => void; total: number | null;
   errors: Record<string, string | undefined>; values: Record<string, string | undefined>;
 }) {
   const [copied, setCopied] = useState(false);
+  // Optional payment screenshot: made smaller in the browser, then put back in the file box so the form sends it.
+  const proofInput = useRef<HTMLInputElement>(null);
+  const [proof, setProof] = useState<{ name: string; url: string } | null>(null);
+  const [proofError, setProofError] = useState<string | null>(null);
+  async function pickProof(file: File | undefined) {
+    setProofError(null);
+    if (proof) URL.revokeObjectURL(proof.url);
+    setProof(null);
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setProofError('Choose a photo (screenshot) of the payment.'); if (proofInput.current) proofInput.current.value = ''; return; }
+    const small = await shrinkPhoto(file, 1400);
+    if (small.size > 4 * 1024 * 1024) { setProofError('This picture is too big (at most 4 MB).'); if (proofInput.current) proofInput.current.value = ''; return; }
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(small);
+      if (proofInput.current) proofInput.current.files = dt.files;
+    } catch { /* older browser: the original picture is sent */ }
+    setProof({ name: small.name, url: URL.createObjectURL(small) });
+  }
+  function clearProof() {
+    if (proof) URL.revokeObjectURL(proof.url);
+    setProof(null);
+    if (proofInput.current) proofInput.current.value = '';
+  }
   const wallets = (['bkash', 'nagad'] as const).filter((m) => options[m].merchant || options[m].manual);
   const tile = (active: boolean) => `flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition active:scale-[0.99] ${active ? 'border-brand bg-brand/5' : 'border-line'}`;
 
@@ -103,6 +129,24 @@ export function PaymentPicker({ options, choice, onChange, total, errors, values
               <input id="paymentTrxId" name="paymentTrxId" required maxLength={30} autoComplete="off" placeholder="e.g. 9JK7A2B3CD" defaultValue={values.paymentTrxId} className="input font-mono uppercase" aria-invalid={!!errors.paymentTrxId} />
               {errors.paymentTrxId && <p className="error">{errors.paymentTrxId}</p>}
             </div>
+          </div>
+          <div className="field">
+            <span className="label">Payment screenshot <span className="font-normal text-muted">(optional)</span></span>
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-3 transition hover:border-brand ${proof ? 'border-brand bg-brand/5' : 'border-line'}`}>
+              <input ref={proofInput} type="file" name="paymentProof" accept="image/*" className="sr-only" onChange={(e) => pickProof(e.target.files?.[0])} />
+              {proof ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a local preview of the picked screenshot
+                <img src={proof.url} alt="Payment screenshot" className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-line" />
+              ) : (
+                <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-lg text-[11px] font-extrabold text-white ${COLOR[choice.method]}`}>+ Photo</span>
+              )}
+              <span className="min-w-0 text-[13.5px]">
+                <b className="block truncate">{proof ? 'Screenshot added' : 'Add a screenshot of the payment'}</b>
+                <span className="text-[12.5px] text-muted">{proof ? 'Tap to choose another' : `The ${NAME[choice.method]} success screen helps us confirm faster`}</span>
+              </span>
+            </label>
+            {proof && <button type="button" onClick={clearProof} className="mt-1 w-fit text-[12.5px] font-semibold text-bad underline">Remove screenshot</button>}
+            {proofError && <p className="error" role="alert">{proofError}</p>}
           </div>
           <p className="text-[12.5px] text-muted">We check the payment and confirm your order by phone.</p>
         </div>

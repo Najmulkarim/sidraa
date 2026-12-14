@@ -15,6 +15,7 @@ import { CATALOG_TAG, getSettings } from '@/lib/catalog';
 import { sendOrderPlacedSms } from '@/lib/sms';
 import { SITE_URL } from '@/lib/env';
 import { normalizeBdPhone } from '@/lib/phone';
+import { saveSlip, slipFrom, slipProblem } from '@/lib/payment-slip';
 import { bkashCreate, BkashError } from '@/lib/payments/bkash';
 import { allows, paymentOptions, readPaymentSettings } from '@/lib/payments/settings';
 import type { ActionState, Quote, TrackResult } from '@/lib/types';
@@ -71,6 +72,11 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const mode = input.paymentMethod === 'cod' ? null : (input.paymentMode ?? null);
   if (!allows(paymentOptions(paySettings), input.paymentMethod, mode)) {
     return { ok: false, message: 'That payment option is not available. Please choose another.', fieldErrors: { paymentMethod: 'Not available' }, values };
+  }
+  // Optional screenshot of a manual payment: a photo of at most 4 MB.
+  const proof = mode === 'manual' ? slipFrom(formData, 'paymentProof') : null;
+  if (proof && (!proof.type.startsWith('image/') || slipProblem(proof))) {
+    return { ok: false, message: 'The payment screenshot must be a photo of at most 4 MB.', fieldErrors: { paymentProof: 'Choose a smaller photo' }, values };
   }
   if (mode === 'manual' && input.paymentTrxId) {
     const { data: used } = await admin.from('orders').select('id').eq('payment_method', input.paymentMethod).ilike('payment_trx_id', input.paymentTrxId).limit(1);
@@ -139,6 +145,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
       payment_trx_id: mode === 'manual' ? input.paymentTrxId : null,
     }).eq('public_ref', row.public_ref);
     if (payErr) console.error('[checkout] saving payment details failed', row.public_ref, payErr);
+    if (proof && o) {
+      const path = await saveSlip(proof, 'orders');
+      if (path) await admin.from('orders').update({ payment_proof_path: path }).eq('id', o.id);
+    }
     if (mode === 'merchant' && input.paymentMethod === 'bkash' && o) {
       try {
         const p = await bkashCreate(paySettings, { amount: Number(o.total), invoice: row.public_ref, payer: input.customerPhone, callbackURL: `${SITE_URL}/api/pay/bkash/callback` });

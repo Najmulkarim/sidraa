@@ -14,9 +14,11 @@ const STATUS: Record<string, { text: string; cls: string }> = {
 };
 
 /** Admin order page: how the customer chose to pay; manual payments get Received / Not received. */
-export function PaymentPanel({ order, canEdit }: {
+export function PaymentPanel({ order, canEdit, proofUrl }: {
   order: { id: string; payment_method: string; payment_mode: string | null; payment_status: string; payment_sender: string | null; payment_trx_id: string | null };
   canEdit: boolean;
+  /** Short-lived link to the customer's payment screenshot, if they added one. */
+  proofUrl?: string;
 }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -42,6 +44,12 @@ export function PaymentPanel({ order, canEdit }: {
           {order.payment_sender && <><dt className="text-muted">Sent from</dt><dd className="font-mono">{formatBdPhone(order.payment_sender)}</dd></>}
           {order.payment_trx_id && <><dt className="text-muted">TrxID</dt><dd className="font-mono font-semibold">{order.payment_trx_id}</dd></>}
         </dl>
+      )}
+      {proofUrl && (
+        <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="block w-fit overflow-hidden rounded-xl border border-line bg-soft" title="Open the screenshot full size">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived link */}
+          <img src={proofUrl} alt="Payment screenshot from the customer" className="max-h-56 w-auto object-contain" />
+        </a>
       )}
       {canEdit && order.payment_mode === 'manual' && order.payment_status !== 'paid' && (
         <>

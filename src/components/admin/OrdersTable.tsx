@@ -17,6 +17,7 @@ import { CustomerRateButton } from './CustomerRateButton';
 import { getCourierRates, type CourierRate } from '@/actions/admin-customer-history';
 import { DuplicateOrderButton } from './DuplicateOrderButton';
 import { CopyId } from './CourierParcels';
+import { PaymentDetailsDialog } from './PaymentDetailsDialog';
 import { SendCourierDialog } from './SendCourierDialog';
 import { notify } from './Toaster';
 
@@ -164,6 +165,8 @@ export function OrdersTable({
   const [notesFor, setNotesFor] = useState<OrderRow | null>(null);
   // The note opened in a pop-up to read in full.
   const [noteView, setNoteView] = useState<OrderRow | null>(null);
+  // The bKash / Nagad tag opens the payment popup for that order.
+  const [payView, setPayView] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null); // "fake:<id>" / "delete:<id>" waiting for a second click
   const [bulkPick, setBulkPick] = useState<string>('');
 
@@ -335,9 +338,10 @@ export function OrdersTable({
                     <p className="text-[13.5px] font-bold">{formatTaka(total)}</p>
                     <p className="text-[11px] text-muted">Paid {formatTaka(paid)}</p>
                     {o.payment_method && o.payment_method !== 'cod' && (
-                      <p className={`mt-0.5 w-fit rounded px-1.5 text-[10.5px] font-bold text-white ${o.payment_status === 'paid' ? 'bg-ok' : o.payment_status === 'failed' ? 'bg-bad' : o.payment_method === 'bkash' ? 'bg-[#e2136e]' : 'bg-[#f6921e]'}`}>
+                      <button type="button" onClick={() => setPayView(o.id)} title="See the payment: number, amount, Transaction ID and screenshot" className={`mt-0.5 flex w-fit items-center gap-1 rounded px-1.5 text-[10.5px] font-bold text-white transition hover:brightness-110 hover:ring-2 hover:ring-offset-1 ${o.payment_status === 'paid' ? 'bg-ok' : o.payment_status === 'failed' ? 'bg-bad' : o.payment_method === 'bkash' ? 'bg-[#e2136e]' : 'bg-[#f6921e]'}`}>
                         {o.payment_method === 'bkash' ? 'bKash' : 'Nagad'} · {o.payment_status === 'paid' ? 'paid' : o.payment_status === 'failed' ? 'not paid' : 'check'}
-                      </p>
+                        <Icon name="eye" size={11} />
+                      </button>
                     )}
                     {['cancelled', 'fake', 'returned', 'lost'].includes(o.status) ? (
                       <p className="text-[11px] font-semibold text-muted">Not collected</p>
@@ -480,6 +484,7 @@ export function OrdersTable({
 
       {editing && <OrderEditDialog order={editing} onClose={closeEdit} onSaved={(r) => { flash(r); setEditing(null); router.refresh(); }} />}
       {sending && couriers && <SendCourierDialog order={sending} couriers={couriers} onClose={closeSend} onDone={(r) => { flash(r); setSending(null); router.refresh(); }} />}
+      {payView && <PaymentDetailsDialog orderId={payView} canEdit={perms.edit} onClose={() => setPayView(null)} onChanged={() => router.refresh()} />}
       {noteView && <NoteDialog order={noteView} onClose={() => setNoteView(null)} onAll={() => { setNotesFor(noteView); setNoteView(null); }} />}
       {notesFor && <NotesPanel order={notesFor} onClose={() => setNotesFor(null)} onSaved={(r) => { flash(r); router.refresh(); }} />}
     </>
