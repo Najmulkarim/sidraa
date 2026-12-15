@@ -20,6 +20,8 @@ import { CopyId } from './CourierParcels';
 import { PaymentDetailsDialog } from './PaymentDetailsDialog';
 import { SendCourierDialog } from './SendCourierDialog';
 import { notify } from './Toaster';
+import { orderWhatsappText } from '@/lib/whatsapp';
+import { WhatsAppSendDialog } from './WhatsAppSendDialog';
 
 export type OrderRow = {
   id: string;
@@ -32,6 +34,7 @@ export type OrderRow = {
   district: string;
   note: string | null;
   total: number | string;
+  delivery_charge?: number | string;
   paid_amount: number | string;
   payment_method?: string;
   payment_status?: string;
@@ -102,6 +105,8 @@ function courierRate(c: CourierRate | undefined, own: { text: string; tone: stri
 const LOOKUP_STATUSES = new Set(['pending', 'confirmed', 'processing', 'hold', 'ship_later']);
 
 const waLink = (phone: string) => `https://wa.me/88${phone}`;
+/** Confirmed, Ready to deliver and In courier: the WhatsApp button opens the chat with the order message written. */
+const WA_MESSAGE_STATUSES: OrderStatus[] = ['confirmed', 'processing', 'shipped'];
 
 /** Click to copy (order number, name, phone, address); a short note says it worked. */
 function Copy({ text, what, className = '', children }: { text: string; what: string; className?: string; children: React.ReactNode }) {
@@ -129,6 +134,7 @@ export function OrdersTable({
   perms,
   couriers,
   blocked = [],
+  wa,
 }: {
   orders: OrderRow[];
   stats: Record<string, Stat>;
@@ -138,6 +144,7 @@ export function OrdersTable({
   perms: TablePerms;
   couriers: CourierOptions | null;
   blocked?: string[];
+  wa?: { store: string; site: string; text: string | null };
 }) {
   const blockedSet = new Set(blocked);
   const router = useRouter();
@@ -167,6 +174,7 @@ export function OrdersTable({
   const [noteView, setNoteView] = useState<OrderRow | null>(null);
   // The bKash / Nagad tag opens the payment popup for that order.
   const [payView, setPayView] = useState<string | null>(null);
+  const [waSend, setWaSend] = useState<{ name: string; phone: string; text: string } | null>(null);
   const [armed, setArmed] = useState<string | null>(null); // "fake:<id>" / "delete:<id>" waiting for a second click
   const [bulkPick, setBulkPick] = useState<string>('');
 
@@ -311,9 +319,17 @@ export function OrdersTable({
                       <Copy text={o.customer_phone} what="phone number" className="font-mono">{o.customer_phone}</Copy>
                       {SHOW_DELIVERY_RECORD && <CustomerRateButton phone={o.customer_phone} name={o.customer_name} text={rate.text} tone={rate.tone} title={`${rate.title}. Click for the record by courier.`} />}
                       {blockedSet.has(o.customer_phone) && <span className="rounded bg-bad px-1 text-[10px] font-bold text-white" title="This number is on the block list">Blocked</span>}
-                      <a href={waLink(o.customer_phone)} target="_blank" rel="noopener noreferrer" className="grid h-5 w-5 place-items-center rounded-full bg-[#25d366] text-white" aria-label={`WhatsApp ${o.customer_name}`}>
-                        <Icon name="whatsapp" size={12} strokeWidth={2} />
-                      </a>
+                      {wa && WA_MESSAGE_STATUSES.includes(o.status) ? (
+                        <button type="button" onClick={() => setWaSend({ name: o.customer_name, phone: o.customer_phone, text: orderWhatsappText(o, wa) })}
+                          className="flex h-5 items-center justify-center gap-1 rounded-full bg-[#25d366] px-1.5 text-[10.5px] font-bold text-white"
+                          title="Send the order confirmed message on WhatsApp" aria-label={`Send the order message to ${o.customer_name} on WhatsApp`}>
+                          <Icon name="whatsapp" size={12} strokeWidth={2} /><span>Send</span>
+                        </button>
+                      ) : (
+                        <a href={waLink(o.customer_phone)} target="_blank" rel="noopener noreferrer" className="grid h-5 w-5 place-items-center rounded-full bg-[#25d366] text-white" title="Chat on WhatsApp" aria-label={`WhatsApp ${o.customer_name}`}>
+                          <Icon name="whatsapp" size={12} strokeWidth={2} />
+                        </a>
+                      )}
                     </p>
                     <p className="mt-1 flex gap-1.5 text-[11.5px] leading-snug text-muted">
                       <Icon name="pin" size={13} className="mt-0.5 shrink-0" />
@@ -484,6 +500,7 @@ export function OrdersTable({
 
       {editing && <OrderEditDialog order={editing} onClose={closeEdit} onSaved={(r) => { flash(r); setEditing(null); router.refresh(); }} />}
       {sending && couriers && <SendCourierDialog order={sending} couriers={couriers} onClose={closeSend} onDone={(r) => { flash(r); setSending(null); router.refresh(); }} />}
+      {waSend && <WhatsAppSendDialog {...waSend} onClose={() => setWaSend(null)} />}
       {payView && <PaymentDetailsDialog orderId={payView} canEdit={perms.edit} onClose={() => setPayView(null)} onChanged={() => router.refresh()} />}
       {noteView && <NoteDialog order={noteView} onClose={() => setNoteView(null)} onAll={() => { setNotesFor(noteView); setNoteView(null); }} />}
       {notesFor && <NotesPanel order={notesFor} onClose={() => setNotesFor(null)} onSaved={(r) => { flash(r); router.refresh(); }} />}

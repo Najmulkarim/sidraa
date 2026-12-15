@@ -8,6 +8,7 @@ import { LogoUploader } from '@/components/admin/LogoUploader';
 import { MarketingSettingsForm, type MarketingView } from '@/components/admin/MarketingSettingsForm';
 import { PaymentSettingsForm } from '@/components/admin/PaymentSettingsForm';
 import { SettingsForm } from '@/components/admin/SettingsForm';
+import { WhatsAppTextForm } from '@/components/admin/WhatsAppTextForm';
 import { BrandImageUploader } from '@/components/admin/BrandImageUploader';
 import { StorefrontSettingsForm } from '@/components/admin/StorefrontSettingsForm';
 import { SmsSettingsForm, type SmsLogRow, type SmsView } from '@/components/admin/SmsSettingsForm';
@@ -93,6 +94,7 @@ async function StoreTab({ supabase }: { supabase: Db }) {
     <div className="space-y-6">
       <LogoUploader path={s.logo_path} />
       <SettingsForm settings={s} />
+      <WhatsAppTextForm text={(data as { whatsapp_order_text?: string | null } | null)?.whatsapp_order_text ?? null} store={s.store_name ?? ''} site={SITE_URL} />
     </div>
   );
 }

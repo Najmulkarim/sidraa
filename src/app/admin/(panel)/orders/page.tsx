@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
+import { SITE_URL } from '@/lib/env';
 import { OrdersTable, type CourierOptions, type OrderRow, type Stat } from '@/components/admin/OrdersTable';
 import { DateRangePicker } from '@/components/admin/DateRangePicker';
 import { RANGE_PRESETS } from '@/lib/date-ranges';
@@ -56,7 +57,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   let query = supabase
     .from('orders')
     .select(
-      'id, public_ref, status, customer_name, customer_phone, address, area, district, note, total, paid_amount, payment_method, payment_status, assigned_to, deleted_at, created_at, source,' +
+      'id, public_ref, status, customer_name, customer_phone, address, area, district, note, total, delivery_charge, paid_amount, payment_method, payment_status, assigned_to, deleted_at, created_at, source,' +
         ' dispatched_at, landing_slug, courier, courier_consignment_id, courier_tracking_code, courier_status, courier_error,' +
         ' items:order_items(id, product_name, sku, variant_label, unit_price, quantity, variant:product_variants(image_path), product:products(images:product_images(storage_path, sort_order)))',
       { count: 'exact' },
@@ -100,6 +101,8 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     pickupQuery,
     doneQuery,
   ]);
+  // The "order confirmed" WhatsApp message: shop name, website and the shop's own text.
+  const { data: waShop } = await supabase.from('store_settings').select('store_name, whatsapp_order_text').eq('id', 1).maybeSingle<{ store_name: string | null; whatsapp_order_text: string | null }>();
   if (error) console.error('[admin] orders', error);
 
   type Raw = Omit<OrderRow, 'items' | 'last_note'> & {
@@ -234,6 +237,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         perms={{ courier: can.has('courier'), del: can.has('orders_delete'), edit: can.has('orders_edit') }}
         couriers={(courierData ?? null) as CourierOptions | null}
         blocked={((blockedData ?? []) as { phone: string }[]).map((b) => b.phone)}
+        wa={{ store: waShop?.store_name ?? '', site: SITE_URL, text: waShop?.whatsapp_order_text ?? null }}
       />
 
       {/* Floating pagination */}
