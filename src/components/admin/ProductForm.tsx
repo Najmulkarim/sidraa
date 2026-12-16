@@ -9,6 +9,7 @@ import { PHOTO_ACCEPT, uploadProductPhoto } from '@/lib/upload-photo';
 import { slugify } from '@/lib/slug';
 import type { ActionState, Category, Product, ProductImage as ProductImageRow, Variant } from '@/lib/types';
 import { combinations, splitValues } from '@/lib/variations';
+import { ValueChips, addValues } from './ValueChips';
 import { ProductImage } from '../shop/ProductImage';
 import { CategoryFields } from './CategoryFields';
 import { TagField } from './TagField';
@@ -106,7 +107,12 @@ export function ProductForm({ product, variants, categories, images = [], costs,
   const [slugTouched, setSlugTouched] = useState(!!product);
   const [labels, setLabels] = useState({ color: product?.color_label ?? 'Color', size: product?.size_label ?? 'Size', option3: product?.option3_label ?? '' });
   const [rows, setRows] = useState<VariantRow[]>(variants && variants.length > 0 ? variants.map((v) => toRow(v, costs?.variants[v.id])) : [blankRow()]);
-  const [gen, setGen] = useState({ colors: '', sizes: '', options: '' });
+  // The value chips start with the values the product already has, like Shopify.
+  const [gen, setGen] = useState(() => {
+    const vals = (k: 'color' | 'size' | 'option3') => addValues([], (variants ?? []).map((v) => v[k] ?? ''));
+    return { colors: vals('color'), sizes: vals('size'), options: vals('option3') };
+  });
+  const [draft, setDraft] = useState({ colors: '', sizes: '', options: '' });
   const [picking, setPicking] = useState<string | null>(null);
   // The photo popup closes with Esc too.
   useEffect(() => {
@@ -151,11 +157,18 @@ export function ProductForm({ product, variants, categories, images = [], costs,
     })),
   );
 
-  /** Adds every missing colour × size × option combination. */
+  /** The chips plus anything still being typed in a box. */
+  const genValues = (k: 'colors' | 'sizes' | 'options') => addValues(gen[k], splitValues(draft[k]));
+  const combos = combinations(genValues('colors'), genValues('sizes'), labels.option3 ? genValues('options') : []).filter((c) => c.color || c.size || c.option3);
+  const filled = (r: VariantRow) => !!(r.id || r.sku || r.color || r.size || r.option3);
+  const toAdd = combos.filter((c) => !rows.some((r) => filled(r) && same(r, c))).length;
+  // New (unsaved) rows whose value was taken out of the chips; saved ones are never removed here.
+  const toDrop = rows.filter((r) => !r.id && (r.color || r.size || r.option3) && !combos.some((c) => same(r, c))).length;
+
+  /** Makes a row for every colour × size × option of the chips; rows already there keep their price, stock and photo. */
   function createCombinations() {
-    const combos = combinations(splitValues(gen.colors), splitValues(gen.sizes), splitValues(gen.options));
     setRows((rs) => {
-      const keep = rs.filter((r) => r.id || r.sku || r.color || r.size || r.option3);
+      const keep = rs.filter((r) => r.id || ((r.sku || r.color || r.size || r.option3) && combos.some((c) => same(r, c))));
       const added = combos
         .filter((c) => !keep.some((r) => same(r, c)))
         .map((c) => {
@@ -164,8 +177,15 @@ export function ProductForm({ product, variants, categories, images = [], costs,
           // SKU left empty: assigned on save (<product SKU>-01, -02, …).
           return { ...blankRow(), ...c, imagePath: photo };
         });
-      return [...keep, ...added];
+      // In chip order: colour by colour, each with its sizes.
+      const all = [...keep, ...added];
+      if (arranged) return all;
+      // Rows not in the chips (saved ones whose value was removed) go last.
+      const rank = (r: VariantRow, i: number) => { const k = combos.findIndex((c) => same(r, c)); return k < 0 ? 1e6 + i : k; };
+      return all.map((r, i) => ({ r, k: rank(r, i) })).sort((x, y) => x.k - y.k).map((x) => x.r);
     });
+    setGen({ colors: genValues('colors'), sizes: genValues('sizes'), options: genValues('options') });
+    setDraft({ colors: '', sizes: '', options: '' });
   }
 
   function choosePhoto(row: VariantRow, path: string | null) {
@@ -280,31 +300,29 @@ export function ProductForm({ product, variants, categories, images = [], costs,
 
           <div className="space-y-3 rounded-2xl bg-paper p-4">
             <p className="text-sm font-semibold">Create combinations</p>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <p className="text-[12.5px] text-muted">Type each value and press <b>Enter</b> — e.g. Red ⏎ Navy ⏎ White, then S ⏎ M ⏎ L. Every colour gets every size below.</p>
+            <div className="grid gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))]">
               <div className="field">
                 <label htmlFor="gen-colors" className="label">{labels.color || 'Color'} values</label>
-                <input id="gen-colors" value={gen.colors} onChange={(e) => setGen((g) => ({ ...g, colors: e.target.value }))} className="input" placeholder="Red, Navy, White" />
+                <ValueChips id="gen-colors" values={gen.colors} onChange={(v) => setGen((g) => ({ ...g, colors: v }))} draft={draft.colors} onDraft={(t) => setDraft((x) => ({ ...x, colors: t }))} placeholder="Red, Navy, White" />
               </div>
               <div className="field">
-                <label htmlFor="gen-sizes" className="label flex items-center justify-between">
-                  <span>{labels.size || 'Size'} values</span>
-                  <span className="flex gap-1 font-normal">
-                    <button type="button" className="text-[11px] text-brand underline" onClick={() => setGen((g) => ({ ...g, sizes: 'S, M, L, XL' }))}>S–XL</button>
-                    <button type="button" className="text-[11px] text-brand underline" onClick={() => setGen((g) => ({ ...g, sizes: 'Free size' }))}>Free size</button>
-                  </span>
-                </label>
-                <input id="gen-sizes" value={gen.sizes} onChange={(e) => setGen((g) => ({ ...g, sizes: e.target.value }))} className="input" placeholder="S, M, L, XL" />
+                <label htmlFor="gen-sizes" className="label">{labels.size || 'Size'} values</label>
+                <ValueChips id="gen-sizes" values={gen.sizes} onChange={(v) => setGen((g) => ({ ...g, sizes: v }))} draft={draft.sizes} onDraft={(t) => setDraft((x) => ({ ...x, sizes: t }))} placeholder="S, M, L, XL"
+                  quick={[{ label: 'S–XL', values: ['S', 'M', 'L', 'XL'] }, { label: 'M–XXL', values: ['M', 'L', 'XL', 'XXL'] }, { label: 'Free size', values: ['Free size'] }]} />
               </div>
               <div className="field">
                 <label htmlFor="gen-options" className="label">{labels.option3 || 'Type 3'} values</label>
-                <input id="gen-options" value={gen.options} onChange={(e) => setGen((g) => ({ ...g, options: e.target.value }))} className="input" placeholder="Full sleeve, Half sleeve" disabled={!labels.option3} />
+                <ValueChips id="gen-options" values={gen.options} onChange={(v) => setGen((g) => ({ ...g, options: v }))} draft={draft.options} onDraft={(t) => setDraft((x) => ({ ...x, options: t }))} placeholder={labels.option3 ? 'Full sleeve, Half sleeve' : 'Name Type 3 first'} disabled={!labels.option3} />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className="btn btn-outline btn-sm" onClick={createCombinations} disabled={!gen.colors.trim() && !gen.sizes.trim() && !gen.options.trim()}>
-                Add {combinations(splitValues(gen.colors), splitValues(gen.sizes), splitValues(gen.options)).filter((c) => c.color || c.size || c.option3).length || ''} combinations
+              <button type="button" className="btn btn-primary btn-sm" onClick={createCombinations} disabled={!toAdd && !toDrop}>
+                {toAdd ? `Create ${toAdd} variation${toAdd === 1 ? '' : 's'}` : toDrop ? 'Update variations' : 'Variations up to date'}
               </button>
-              <span className="text-[12px] text-muted">Separate values with commas. Rows you already have are kept.</span>
+              <span className="text-[12px] text-muted">
+                {combos.length > 0 && <>{combos.length} in all. </>}Rows you already have keep their price, stock and photo. Saved rows are never removed here — hide or delete them in the table.
+              </span>
             </div>
           </div>
 
