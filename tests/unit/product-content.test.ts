@@ -74,4 +74,12 @@ describe('whatsappOrderLink', () => {
     expect(whatsappOrderLink('12345', 'x')).toBeNull();
     expect(whatsappOrderLink(null, 'x')).toBeNull();
   });
+
+  it('keeps FAQ questions in the text, not in the details table', () => {
+    const c = parseDescription('Q1: What is the lens made of?\n✓ PC lens, light and strong.\nMaterial: TR90');
+    expect(c.specs).toEqual([['Material', 'TR90']]);
+    expect(c.text).toContain('Q1: What is the lens made of?');
+    expect(c.flow[0]).toMatchObject({ type: 'p' });
+    expect(c.bullets).toEqual(['PC lens, light and strong.']);
+  });
 });

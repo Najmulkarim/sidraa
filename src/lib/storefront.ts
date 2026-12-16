@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PRODUCT_DESIGNS } from '@/lib/product-designs';
 
 /**
  * Storefront settings (store_settings.storefront, JSON): which parts of the
@@ -66,6 +67,8 @@ export const storefrontSchema = z.object({
   }).catch(DEFAULT_POPUPS),
   pages: z.object({ delivery: infoPage, returns: infoPage, privacy: infoPage, terms: infoPage })
     .catch({ delivery: NO_PAGE, returns: NO_PAGE, privacy: NO_PAGE, terms: NO_PAGE }),
+  /** Product page design (src/lib/product-designs.ts); classic = the original page. */
+  product_design: z.enum(PRODUCT_DESIGNS).catch('classic'),
   live_chat: z.string().regex(/^[a-f0-9]{24}\/[a-z0-9]{1,40}$/i).nullable().catch(null),
   invoice: z
     .object({

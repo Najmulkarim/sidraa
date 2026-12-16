@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '../icons';
 import { ProductImage } from './ProductImage';
 import { useVariantImage } from './VariantImage';
@@ -14,7 +15,7 @@ type Photo = { id: string; storage_path: string; alt: string | null };
  *           click to open full screen.
  * Picking a colour switches to that colour's photo.
  */
-export function Gallery({ images, name, badge }: { images: Photo[]; name: string; badge?: string | null }) {
+export function Gallery({ images, name, badge, layout = 'side' }: { images: Photo[]; name: string; badge?: string | null; layout?: 'side' | 'below' | 'stack' }) {
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [fullScreen, setFullScreen] = useState(false);
@@ -77,8 +78,32 @@ export function Gallery({ images, name, badge }: { images: Photo[]; name: string
   const many = images.length > 1;
   const badgeEl = badge ? <span className="absolute left-3 top-3 z-10 rounded-md bg-brand px-2 py-1 text-[12px] font-bold text-white shadow">{badge}</span> : null;
 
+  const mainPhoto = (
+    <div className="relative">
+      {badgeEl}
+      <button
+        type="button"
+        onClick={() => current && setFullScreen(true)}
+        onMouseMove={onZoomMove}
+        onMouseLeave={() => setZoom(null)}
+        aria-label="Open photo full screen"
+        className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-line bg-card"
+      >
+        <span
+          className="absolute inset-0 transition-transform duration-200 ease-out"
+          style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+        >
+          <ProductImage key={current?.id} path={current?.storage_path} alt={current?.alt ?? name} sizes="(min-width: 1280px) 40vw, (min-width: 768px) 50vw, 100vw" priority className="animate-[fade-in_0.3s_ease-out] object-contain!" />
+        </span>
+        <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-night/60 px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
+          <Icon name="search" size={14} /> Click to see full view
+        </span>
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-w-0 md:sticky md:top-24 md:self-start">
+    <div className={`min-w-0 ${layout === 'stack' ? '' : 'md:sticky md:top-24 md:self-start'}`}>
       {/* Phones: swipe, tap for full screen */}
       <div className="relative -mx-4 md:hidden">
         {badgeEl}
@@ -114,7 +139,38 @@ export function Gallery({ images, name, badge }: { images: Photo[]; name: string
         </ul>
       )}
 
+      {/* Tablets and up, "below": the photo with a row of thumbnails under it. */}
+      {layout === 'below' && (
+        <div className="hidden space-y-3 md:block">
+          {mainPhoto}
+          {many && (
+            <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]" aria-label="Product photos">
+              {images.map((img, i) => (
+                <li key={img.id} className="shrink-0">
+                  <button type="button" onClick={() => show(i)} onMouseEnter={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === active} className={`relative block h-[4.5rem] w-[4.5rem] overflow-hidden rounded-md border-2 bg-card transition ${i === active ? 'border-brand' : 'border-line opacity-80 hover:opacity-100'}`}>
+                    <ProductImage path={img.storage_path} alt="" sizes="72px" className="object-contain!" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Tablets and up, "stack": every photo large, one under the other (two a row after the first on wide screens). */}
+      {layout === 'stack' && (
+        <div className="relative hidden gap-3 md:grid xl:grid-cols-2">
+          {badgeEl}
+          {(images.length ? images : [null]).map((img, i) => (
+            <button key={img?.id ?? 'none'} type="button" onClick={() => { if (img) { setActive(i); setFullScreen(true); } }} aria-label={img ? `Open photo ${i + 1} full screen` : name} className={`relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-xl bg-card ${i === 0 ? 'xl:col-span-2 xl:aspect-[5/4]' : ''}`}>
+              <ProductImage path={img?.storage_path} alt={img?.alt ?? name} sizes="(min-width: 1280px) 30vw, 55vw" priority={i === 0} className="object-cover transition duration-500 hover:scale-[1.03]" />
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Tablets and up: thumbnail column + hover zoom */}
+      {layout === 'side' && (
       <div className={`hidden gap-3 md:grid ${many ? 'md:grid-cols-[4.5rem_minmax(0,1fr)]' : ''}`}>
         {many && (
           // The cell stretches to the main photo's height; the list fills it absolutely and scrolls inside.
@@ -152,28 +208,9 @@ export function Gallery({ images, name, badge }: { images: Photo[]; name: string
           )}
           </div>
         )}
-        <div className="relative">
-          {badgeEl}
-          <button
-            type="button"
-            onClick={() => current && setFullScreen(true)}
-            onMouseMove={onZoomMove}
-            onMouseLeave={() => setZoom(null)}
-            aria-label="Open photo full screen"
-            className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-line bg-card"
-          >
-            <span
-              className="absolute inset-0 transition-transform duration-200 ease-out"
-              style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-            >
-              <ProductImage key={current?.id} path={current?.storage_path} alt={current?.alt ?? name} sizes="(min-width: 1280px) 40vw, (min-width: 768px) 50vw, 100vw" priority className="animate-[fade-in_0.3s_ease-out] object-contain!" />
-            </span>
-            <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-night/60 px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
-              <Icon name="search" size={14} /> Click to see full view
-            </span>
-          </button>
-        </div>
+        {mainPhoto}
       </div>
+      )}
 
       {fullScreen && <FullScreen images={images} start={active} name={name} onClose={(i) => { setFullScreen(false); show(i); }} />}
     </div>
@@ -211,8 +248,9 @@ function FullScreen({ images, start, name, onClose }: { images: Photo[]; start: 
     return () => document.removeEventListener('keydown', onKey);
   });
 
-  return (
-    <div role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-[60] flex animate-[fade-in_0.2s_ease-out] flex-col bg-night/95">
+  // Straight on <body>: inside the page, a theme's sticky price box or header could sit on top of it.
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-[100] flex animate-[fade-in_0.2s_ease-out] flex-col bg-night">
       <div className="flex items-center justify-between px-4 py-3 text-white">
         <span className="text-sm font-semibold">{i + 1} / {images.length}</span>
         <button type="button" onClick={() => onClose(i)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close">
@@ -253,6 +291,7 @@ function FullScreen({ images, start, name, onClose }: { images: Photo[]; start: 
           </ul>
         </>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

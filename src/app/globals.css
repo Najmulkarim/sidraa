@@ -142,6 +142,9 @@ body {
   /* Solid logo-dark button, logo pink on hover (luxury look). */
   .btn-primary { background: var(--night); color: #fff; }
   .btn-primary:hover:not(:disabled) { background: var(--brand); }
+  /* The new product page designs' order button: Sidraa pink. */
+  .btn-buy { background: var(--brand); color: #fff; }
+  .btn-buy:hover:not(:disabled) { background: var(--night); }
   .btn-dark-outline { border: 1px solid var(--night); color: var(--night); background: transparent; }
   .btn-dark-outline:hover:not(:disabled) { background: var(--night); color: #fff; }
   .btn-outline { border: 1.5px solid var(--brand); color: var(--brand); background: #fff; }

@@ -1,5 +1,6 @@
 'use server';
 
+import { isProductDesign, PRODUCT_DESIGN_INFO } from '@/lib/product-designs';
 import { revalidatePath, updateTag } from 'next/cache';
 import { requirePermission } from '@/lib/auth';
 import { CATALOG_TAG } from '@/lib/catalog';
@@ -44,6 +45,7 @@ export async function saveStorefront(_prev: ActionState, fd: FormData): Promise<
     site_title: text(fd, 'siteTitle').slice(0, 70),
     country: text(fd, 'country').slice(0, 60) || 'Bangladesh',
     live_chat: liveChat,
+    product_design: old.product_design,
     pages: old.pages,
     popups: {
       welcome: { enabled: flag(fd, 'pwOn'), title: text(fd, 'pwTitle'), text: text(fd, 'pwText'), button: text(fd, 'pwButton'), link: text(fd, 'pwLink') },
@@ -106,4 +108,17 @@ export async function setBrandImage(kind: 'favicon' | 'og_image', path: string |
   refresh();
   const name = kind === 'favicon' ? 'Favicon' : 'Share image';
   return { ok: true, message: path ? `${name} updated.` : `${name} removed.` };
+}
+
+/** Homepage → Product page: the design every product page uses. */
+export async function saveProductDesign(design: string): Promise<ActionState> {
+  const { supabase } = await requirePermission('store_settings');
+  if (!isProductDesign(design)) return { ok: false, message: 'Unknown design.' };
+  const { data: cur } = await supabase.from('store_settings').select('storefront').eq('id', 1).single<{ storefront: unknown }>();
+  const sf = parseStorefront(cur?.storefront);
+  const { error } = await supabase.from('store_settings').update({ storefront: { ...sf, product_design: design } }).eq('id', 1);
+  if (error) return { ok: false, message: 'Could not save. Please try again.' };
+  refresh();
+  revalidatePath('/admin/homepage');
+  return { ok: true, message: `${PRODUCT_DESIGN_INFO[design].name} is now your product page design.` };
 }

@@ -115,7 +115,8 @@ export function parseDescription(description: string | null | undefined): Produc
     }
     flushTitle();
     const spec = SPEC.exec(line);
-    if (spec && !/^https?$/i.test(spec[1]!) && !/^\d+$/.test(spec[1]!)) specs.push([spec[1]!.trim(), spec[2]!.trim()]);
+    // "Q1: What is the lens made of?" is a question (FAQ), not a detail: it stays in the text where it was written.
+    if (spec && !/^https?$/i.test(spec[1]!) && !/^\d+$/.test(spec[1]!) && !/[?？؟]\s*$/.test(spec[2]!)) specs.push([spec[1]!.trim(), spec[2]!.trim()]);
     else { paragraph(raw.trimEnd()); text.push(raw); }
   }
   flushTitle();
