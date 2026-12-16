@@ -93,16 +93,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   if (emp) doneQuery = doneQuery.eq('assigned_to', emp);
   if (!allTime) doneQuery = doneQuery.gte('created_at', dhakaDayStartUtc(range.from)).lt('created_at', dhakaDayStartUtc(addDays(range.to, 1)));
 
-  const [{ data, count, error }, { data: staffData }, { data: countData }, { data: courierData }, { count: pickupCount }, { count: doneCount }] = await Promise.all([
+  // One round to the database for everything that does not need the order list first.
+  const [{ data, count, error }, { data: staffData }, { data: countData }, { data: courierData }, { count: pickupCount }, { count: doneCount }, { data: waShop }] = await Promise.all([
     query.order('created_at', { ascending: false }).range(from, from + rows - 1),
     supabase.rpc('list_staff'),
     supabase.rpc('order_tab_counts', { p_from: allTime ? null : range.from, p_to: allTime ? null : range.to, p_assigned: emp || null }),
     can.has('courier') ? supabase.rpc('courier_options') : Promise.resolve({ data: null }),
     pickupQuery,
     doneQuery,
+    // The "order confirmed" WhatsApp message: shop name, website and the shop's own text.
+    supabase.from('store_settings').select('store_name, whatsapp_order_text').eq('id', 1).maybeSingle<{ store_name: string | null; whatsapp_order_text: string | null }>(),
   ]);
-  // The "order confirmed" WhatsApp message: shop name, website and the shop's own text.
-  const { data: waShop } = await supabase.from('store_settings').select('store_name, whatsapp_order_text').eq('id', 1).maybeSingle<{ store_name: string | null; whatsapp_order_text: string | null }>();
   if (error) console.error('[admin] orders', error);
 
   type Raw = Omit<OrderRow, 'items' | 'last_note'> & {

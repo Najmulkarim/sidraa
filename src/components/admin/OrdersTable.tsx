@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useOptimistic, useState, useTransition } from 'react';
 import { bulkSendToCourier, refreshCourierStatus } from '@/actions/admin-courier';
 import { addNote, assignOrder, bulkStatus, deleteOrder, getOrderLogs, quickStatus, restoreOrder, setShippedDone, type OrderLog } from '@/actions/admin-orders';
 import { COURIER_LABEL, courierStatusLabel, type CourierName } from '@/lib/courier/types';
@@ -185,13 +185,17 @@ export function OrdersTable({
   const flash = (r: ActionState) => {
     notify(r.ok, r.message ?? (r.ok ? 'Saved.' : 'Something went wrong.'));
   };
-  const run = (fn: () => Promise<ActionState>) =>
+  // A status picked in the table shows at once; the saved list replaces it when the server answers.
+  const [optimistic, setOptimistic] = useOptimistic<Record<string, string>, [string, string]>({}, (cur, [id, st]) => ({ ...cur, [id]: st }));
+  // The actions revalidate the orders page themselves, so the fresh list comes back with
+  // the answer: no extra router.refresh() (that loaded the whole page a second time).
+  const run = (fn: () => Promise<ActionState>, show?: [string, string]) =>
     startTransition(async () => {
+      if (show) setOptimistic(show);
       const r = await fn();
       flash(r);
       // Done: start the next job with a fresh selection.
       setSelected(new Set());
-      router.refresh();
     });
   const arm = (key: string, then: () => void) => {
     if (armed === key) {
@@ -374,15 +378,15 @@ export function OrdersTable({
                     ) : (
                       <select
                         aria-label={`Status of ${o.public_ref}`}
-                        value={o.status}
+                        value={optimistic[o.id] ?? o.status}
                         disabled={busy}
                         onChange={(e) => {
                           const v = e.target.value;
                           // "Shipped done" is not a status of its own: the order stays In courier, marked as gone out.
                           if (v === 'shipped_done' || v === 'shipped_back') run(() => setShippedDone([o.id], v === 'shipped_done'));
-                          else run(() => quickStatus(o.id, v));
+                          else run(() => quickStatus(o.id, v), [o.id, v]);
                         }}
-                        className={`cursor-pointer rounded-full border-0 py-1 pl-2.5 pr-6 text-[11px] font-semibold outline-none focus:ring-2 focus:ring-brand/40 ${o.status === 'shipped' && o.dispatched_at ? 'bg-[#dcfce7] text-[#15803d]' : STATUS_STYLE[o.status]}`}
+                        className={`cursor-pointer rounded-full border-0 py-1 pl-2.5 pr-6 text-[11px] font-semibold outline-none focus:ring-2 focus:ring-brand/40 ${o.status === 'shipped' && o.dispatched_at && !optimistic[o.id] ? 'bg-[#dcfce7] text-[#15803d]' : STATUS_STYLE[(optimistic[o.id] as OrderStatus | undefined) ?? o.status]}`}
                       >
                         <option value={o.status}>● {o.status === 'cancelled' && isPickupCancelled(o.courier_status) ? 'Pickup cancelled' : o.status === 'shipped' && o.dispatched_at ? 'Shipped done' : STATUS_LABEL[o.status]}</option>
                         {o.status === 'shipped' && (o.dispatched_at ? <option value="shipped_back">{STATUS_LABEL.shipped}</option> : <option value="shipped_done">Shipped done</option>)}
