@@ -83,16 +83,25 @@ export default async function ProductsAdminPage({ searchParams }: { searchParams
   return query;
   };
   const from = (page - 1) * per;
-  const { count: total } = await supabase.from('products').select('id', { count: 'exact', head: true });
-  const rows: Row[] = [];
-  let found = 0;
-  for (let at = from; at < from + per; at += READ_STEP) {
-    const want = Math.min(READ_STEP, from + per - at);
-    const { data, count } = await buildQuery().order('created_at', { ascending: false }).order('id').range(at, at + want - 1);
-    found = count ?? found;
-    rows.push(...((data ?? []) as unknown as Row[]));
-    if ((data ?? []).length < want) break;
-  }
+  // The shop's product count is only read separately when a search or filter narrows the list;
+  // otherwise it is the list's own count. Both reads run together.
+  const readRows = async () => {
+    const rows: Row[] = [];
+    let found = 0;
+    for (let at = from; at < from + per; at += READ_STEP) {
+      const want = Math.min(READ_STEP, from + per - at);
+      const { data, count } = await buildQuery().order('created_at', { ascending: false }).order('id').range(at, at + want - 1);
+      found = count ?? found;
+      rows.push(...((data ?? []) as unknown as Row[]));
+      if ((data ?? []).length < want) break;
+    }
+    return { rows, found };
+  };
+  const [{ rows, found }, totalRes] = await Promise.all([
+    readRows(),
+    q || status ? supabase.from('products').select('id', { count: 'exact', head: true }) : Promise.resolve(null),
+  ]);
+  const total = totalRes ? totalRes.count : found;
   const pages = Math.max(1, Math.ceil(found / per));
 
   const href = (patch: Record<string, string | number | null>) => {
@@ -178,7 +187,7 @@ export default async function ProductsAdminPage({ searchParams }: { searchParams
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">
-          {rows.map((p) => {
+          {rows.map((p, index) => {
             const active = p.variants.filter((v) => v.is_active);
             const stock = active.reduce((n, v) => n + v.stock, 0);
             const prices = active.map((v) => toNumber(v.price ?? p.base_price));
@@ -189,7 +198,7 @@ export default async function ProductsAdminPage({ searchParams }: { searchParams
             return (
               <li key={p.id} className="card flex flex-col overflow-hidden transition hover:shadow-[var(--shadow)]">
                 <Link href={`/admin/products/${p.id}`} className="relative block aspect-square overflow-hidden bg-soft">
-                  <ProductImage path={img?.storage_path} alt={p.name} sizes="(min-width: 1280px) 15vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 48vw" />
+                  <ProductImage path={img?.storage_path} alt={p.name} priority={index < 8} sizes="(min-width: 1280px) 15vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 48vw" />
                   <span title={p.status} className={`absolute right-2 top-2 h-2.5 w-2.5 rounded-full ring-2 ring-white ${STATUS_DOT[p.status]}`} />
                   {p.is_featured && <span className="absolute left-2 top-2 rounded bg-brand px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">Featured</span>}
                 </Link>
