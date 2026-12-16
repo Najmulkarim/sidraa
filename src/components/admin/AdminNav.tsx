@@ -2,36 +2,58 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Capability } from '@/lib/permissions';
 import { Icon, type IconName } from '../icons';
 
 /** need: any one of these capabilities shows the link. tone: badge colour. */
 type Item = { href: string; label: string; icon: IconName; exact?: boolean; need?: Capability[]; tone?: 'brand' | 'warn' | 'ok' };
 
-const GROUPS: { title: string; items: Item[] }[] = [
-  { title: 'Overview', items: [{ href: '/admin', label: 'Dashboard', icon: 'grid', exact: true }] },
+/**
+ * The sidebar, grouped by job (Store set-up stays at the bottom). On computers each group folds open and shut
+ * one at a time (Sales by default, or the group of the open page). Phones show every link in one sliding row.
+ */
+const GROUPS: { key: string; title: string; icon: IconName; items: Item[] }[] = [
+  { key: 'overview', title: 'Overview', icon: 'grid', items: [{ href: '/admin', label: 'Dashboard', icon: 'grid', exact: true }] },
   {
+    key: 'sales',
     title: 'Sales',
+    icon: 'cart',
     items: [
       { href: '/admin/orders', label: 'Orders', icon: 'cart', need: ['orders'], tone: 'brand' },
       { href: '/admin/incomplete', label: 'Incomplete orders', icon: 'clock', need: ['orders'], tone: 'warn' },
       { href: '/admin/customers', label: 'Customers', icon: 'users', need: ['customers'] },
-      { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', need: ['catalog'] },
-      { href: '/admin/reports', label: 'Reports', icon: 'chart', exact: true, need: ['revenue'] },
-      { href: '/admin/reports/facebook-ads', label: 'Facebook Ads', icon: 'facebook', need: ['revenue'] },
-      { href: '/admin/accounting', label: 'Accounting', icon: 'cash', need: ['revenue'] },
     ],
   },
   {
-    title: 'Catalog',
+    key: 'products',
+    title: 'Products',
+    icon: 'box',
     items: [
       { href: '/admin/products', label: 'Products', icon: 'box', need: ['catalog'] },
       { href: '/admin/categories', label: 'Categories', icon: 'tag', need: ['catalog'] },
       { href: '/admin/collections', label: 'Collections', icon: 'grid', need: ['catalog'] },
-      { href: '/admin/landing-pages', label: 'Landing pages', icon: 'external', need: ['catalog'] },
-      { href: '/admin/reviews', label: 'Reviews', icon: 'star', need: ['catalog'], tone: 'brand' },
       { href: '/admin/inventory', label: 'Inventory', icon: 'layers', need: ['inventory'], tone: 'ok' },
+      { href: '/admin/reviews', label: 'Reviews', icon: 'star', need: ['catalog'], tone: 'brand' },
+    ],
+  },
+  {
+    key: 'marketing',
+    title: 'Marketing',
+    icon: 'megaphone',
+    items: [
+      { href: '/admin/coupons', label: 'Coupons', icon: 'ticket', need: ['catalog'] },
+      { href: '/admin/landing-pages', label: 'Landing pages', icon: 'external', need: ['catalog'] },
+    ],
+  },
+  {
+    key: 'money',
+    title: 'Money & reports',
+    icon: 'chart',
+    items: [
+      { href: '/admin/reports', label: 'Reports', icon: 'chart', exact: true, need: ['revenue'] },
+      { href: '/admin/reports/facebook-ads', label: 'Facebook Ads', icon: 'facebook', need: ['revenue'] },
+      { href: '/admin/accounting', label: 'Accounting', icon: 'cash', need: ['revenue'] },
     ],
   },
 ];
@@ -43,6 +65,11 @@ const STORE: Item[] = [
   { href: '/admin/settings', label: 'Settings', icon: 'settings', need: ['store_settings', 'courier_settings', 'marketing', 'staff'] },
   { href: '/admin/account', label: 'My account', icon: 'user' },
 ];
+
+/** The folding group that holds this page, if any. */
+function groupOf(path: string): string | null {
+  return GROUPS.find((g) => g.key !== 'overview' && g.items.some((i) => (i.exact ? path === i.href : path === i.href || path.startsWith(`${i.href}/`))))?.key ?? null;
+}
 
 const BADGE_TITLE: Record<string, string> = { '/admin/orders': 'new orders waiting', '/admin/incomplete': 'checkouts left without ordering', '/admin/inventory': 'in stock', '/admin/reviews': 'reviews waiting for approval' };
 
@@ -59,8 +86,17 @@ export function AdminNav({ can, badges = {}, user }: { can: Capability[]; badges
     nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [path]);
 
+  // One group open at a time: Sales by default, the page's own group when you are in it. Opening another closes it.
+  const [openKey, setOpenKey] = useState<string | null>(() => groupOf(path) ?? 'sales');
+  useEffect(() => {
+    const g = groupOf(path);
+    if (g) setOpenKey(g);
+  }, [path]);
+
+  const isActive = (l: Item) => (l.exact ? path === l.href : path === l.href || path.startsWith(`${l.href}/`));
+
   const link = (l: Item) => {
-    const active = l.exact ? path === l.href : path === l.href || path.startsWith(`${l.href}/`);
+    const active = isActive(l);
     const count = badges[l.href] ?? 0;
     return (
       <Link
@@ -91,14 +127,45 @@ export function AdminNav({ can, badges = {}, user }: { can: Capability[]; badges
   const store = STORE.filter(visible);
 
   return (
-    <nav ref={nav} aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-3 lg:overflow-visible lg:pb-3 lg:group-data-[nav=mini]/shell:px-2">
+    <nav ref={nav} aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-3 lg:group-data-[nav=mini]/shell:px-2">
       {GROUPS.map((g) => {
         const items = g.items.filter(visible);
         if (items.length === 0) return null;
+        if (g.key === 'overview') {
+          return (
+            <div key={g.key} className="flex gap-1 lg:mb-2 lg:flex-col lg:gap-px lg:border-b lg:border-white/10 lg:pb-2.5">
+              {items.map(link)}
+            </div>
+          );
+        }
+        const here = items.some(isActive);
+        const isOpen = openKey === g.key;
+        // Waiting work (new orders, unapproved reviews) shows on the folded title too.
+        const waiting = items.filter((i) => i.href !== '/admin/inventory').reduce((n, i) => n + (badges[i.href] ?? 0), 0);
         return (
-          <div key={g.title} className="flex gap-1 lg:flex-col lg:gap-px">
-            <p className="hidden px-3 pb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/40 lg:block lg:group-data-[nav=mini]/shell:hidden">{g.title}</p>
-            {items.map(link)}
+          <div key={g.key} className="flex gap-1 lg:block">
+            {/* The group's own row: icon, name, waiting count, chevron. */}
+            <button
+              type="button"
+              onClick={() => setOpenKey(isOpen ? null : g.key)}
+              aria-expanded={isOpen}
+              aria-controls={`nav-${g.key}`}
+              title={isOpen ? 'Fold' : 'Open'}
+              className={`group/head hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13.5px] font-semibold transition lg:flex lg:group-data-[nav=mini]/shell:hidden ${isOpen ? 'text-white' : 'text-white/75 hover:bg-white/8 hover:text-white'}`}
+            >
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg transition ${here ? 'bg-brand/25 text-accent ring-1 ring-brand/50' : isOpen ? 'bg-white/[0.08] text-accent' : 'bg-white/[0.05] text-white/60 group-hover/head:text-accent'}`}>
+                <Icon name={g.icon} size={16} />
+              </span>
+              <span className="flex-1 truncate">{g.title}</span>
+              {!isOpen && waiting > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold leading-5 text-white">{waiting > 99 ? '99+' : waiting}</span>}
+              <Icon name="chevron" size={15} className={`shrink-0 text-white/40 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />
+            </button>
+            {/* grid 0fr → 1fr: a smooth fold. Mini (icons only) and phones always show the links. */}
+            <div id={`nav-${g.key}`} className={`flex gap-1 lg:grid lg:transition-[grid-template-rows] lg:duration-200 lg:group-data-[nav=mini]/shell:grid-rows-[1fr] ${isOpen ? 'lg:grid-rows-[1fr]' : 'lg:grid-rows-[0fr]'}`}>
+              <div className={`flex gap-1 lg:ml-[1.55rem] lg:min-h-0 lg:flex-col lg:gap-px lg:overflow-hidden lg:border-l lg:pl-2 ${isOpen ? 'lg:border-white/10 lg:py-0.5' : 'lg:border-transparent'} lg:group-data-[nav=mini]/shell:ml-0 lg:group-data-[nav=mini]/shell:overflow-visible lg:group-data-[nav=mini]/shell:border-0 lg:group-data-[nav=mini]/shell:pl-0`}>
+                {items.map(link)}
+              </div>
+            </div>
           </div>
         );
       })}
