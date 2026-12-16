@@ -103,6 +103,17 @@ export function PaymentDetailsDialog({ orderId, canEdit, onClose, onChanged }: {
               </div>
             </dl>
 
+            {/* Settings → Payments → bKash / Nagad cashback: what goes back to the customer, a cost in Accounting. */}
+            {d.cashback !== null && d.cashback > 0 && (
+              <p className="flex items-start gap-2 rounded-xl bg-[color-mix(in_oklab,var(--brand)_8%,white)] px-3 py-2.5 text-[12.5px] leading-relaxed ring-1 ring-brand/15">
+                <Icon name="gift" size={16} className="mt-0.5 shrink-0 text-brand" />
+                <span>
+                  <b>{wallet?.name ?? 'Wallet'} cashback {formatTaka(d.cashback)}</b>
+                  {d.paid > 0 && <> ({Math.round((d.cashback / d.paid) * 1000) / 10}% of {formatTaka(d.paid)})</>} — counted as a cost in Accounting, so profit uses {formatTaka(Math.max(d.paid - d.cashback, 0))}.
+                </span>
+              </p>
+            )}
+
             <div>
               <p className="mb-1.5 text-[12.5px] font-semibold">Screenshot</p>
               {d.proofUrl ? (
@@ -132,7 +143,14 @@ export function PaymentDetailsDialog({ orderId, canEdit, onClose, onChanged }: {
       {zoom && d?.proofUrl && (
         <div className="fixed inset-0 z-[60] grid place-items-center bg-black/85 p-4" onClick={(e) => { e.stopPropagation(); setZoom(false); }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived link */}
-          <img src={d.proofUrl} alt="Payment screenshot, full size" className="max-h-full max-w-full rounded-lg object-contain" />
+          {/* Phone-sized: a payment slip is a phone screenshot, so it is shown about as big as on a phone. */}
+          <div className="flex max-h-full w-full max-w-[24rem] flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+            <img src={d.proofUrl} alt="Payment screenshot" className="max-h-[78vh] w-full rounded-xl bg-white object-contain shadow-2xl" />
+            <div className="flex gap-2">
+              <a href={d.proofUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm bg-white/15 text-white hover:bg-white/25"><Icon name="external" size={15} /> Open original</a>
+              <button type="button" onClick={() => setZoom(false)} className="btn btn-sm bg-white text-ink">Close</button>
+            </div>
+          </div>
           <button type="button" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white" aria-label="Close"><Icon name="x" size={20} /></button>
         </div>
       )}

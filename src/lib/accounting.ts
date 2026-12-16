@@ -41,6 +41,9 @@ export type Pnl = {
   courier_orders?: number;
   courier_missing?: number;
   cod_fees?: number;
+  /** bKash / Nagad cashback given to customers on paid orders (Settings → Payments); already inside expenses_total. */
+  bkash_cashback?: number;
+  cashback_orders?: number;
   /** Delivered orders where the customer paid less than the total (Paid lowered); already taken off income. */
   short_at_door?: number;
   short_orders?: number;

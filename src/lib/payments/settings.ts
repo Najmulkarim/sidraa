@@ -21,12 +21,18 @@ export type PaymentSettingsRow = {
   nagad_merchant_id: string | null;
   nagad_public_key: string | null;
   nagad_private_key: string | null;
+  /** bKash cashback the shop gives customers, in % (0 = none); Accounting counts it as a cost. */
+  bkash_cashback_pct: number | string;
+  /** Same for Nagad. */
+  nagad_cashback_pct: number | string;
 };
 
 const DEFAULTS: PaymentSettingsRow = {
   cod_enabled: true, bkash_manual: false, bkash_number: null, bkash_number_type: 'personal', nagad_manual: false, nagad_number: null, nagad_number_type: 'personal',
   bkash_merchant: false, bkash_sandbox: true, bkash_app_key: null, bkash_app_secret: null, bkash_username: null, bkash_password: null,
   nagad_merchant: false, nagad_sandbox: true, nagad_merchant_id: null, nagad_public_key: null, nagad_private_key: null,
+  bkash_cashback_pct: 0,
+  nagad_cashback_pct: 0,
 };
 
 /** Before migration 0021 runs the table is missing: behave as cash on delivery only. */

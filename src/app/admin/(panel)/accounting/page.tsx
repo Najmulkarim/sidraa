@@ -172,6 +172,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
               {n(p.courier_delivery) > 0 && <Line label={`Courier delivery charges (${n(p.courier_orders)} delivered order${n(p.courier_orders) === 1 ? '' : 's'})`}>{money(-n(p.courier_delivery))}</Line>}
               {n(p.return_delivery) > 0 && <Line label={`Delivery cost on returned orders (${n(p.returned_orders)})`}>{money(-n(p.return_delivery))}</Line>}
               {n(p.cod_fees) > 0 && <Line label="Courier COD fees (on the cash collected)">{money(-n(p.cod_fees))}</Line>}
+              {n(p.bkash_cashback) > 0 && <Line label={`bKash / Nagad cashback to customers (${n(p.cashback_orders)} order${n(p.cashback_orders) === 1 ? '' : 's'})`}>{money(-n(p.bkash_cashback))}</Line>}
               {n(p.courier_missing) > 0 && <Line label={`${n(p.courier_missing)} delivered order${n(p.courier_missing) === 1 ? ' has' : 's have'} no courier charge yet`}><span className="text-warn">not counted</span></Line>}
               {expensesTotal === 0 && <Line label="No expenses entered">{money(0)}</Line>}
               <Total label="Total expenses">{money(-expensesTotal)}</Total>

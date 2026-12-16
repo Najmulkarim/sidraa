@@ -14,6 +14,8 @@ export type PaymentSettingsView = {
   nagad_manual: boolean; nagad_number: string | null; nagad_number_type: string;
   bkash_merchant: boolean; bkash_sandbox: boolean; bkash_app_key: string | null; bkash_app_secret: string | null; bkash_username: string | null; bkash_password: string | null;
   nagad_merchant: boolean; nagad_sandbox: boolean; nagad_merchant_id: string | null; nagad_public_key: string | null; nagad_private_key: string | null;
+  bkash_cashback_pct: number | string;
+  nagad_cashback_pct: number | string;
 };
 
 function Switch({ name, label, hint, checked }: { name: string; label: string; hint?: string; checked: boolean }) {
@@ -45,6 +47,26 @@ function Wallet({ prefix, name, s, state }: { prefix: 'bkash' | 'nagad'; name: s
   );
 }
 
+/** Cashback the shop gives for paying by this wallet: a cost in Accounting. */
+function Cashback({ prefix, name, s, state }: { prefix: 'bkash' | 'nagad'; name: string; s: PaymentSettingsView; state: ActionState }) {
+  const id = `${prefix}CashbackPct`;
+  return (
+    <div className="grid gap-3 rounded-xl bg-soft p-3 sm:grid-cols-[12rem_1fr] sm:items-center">
+      <div className="field">
+        <label htmlFor={id} className="label">{name} cashback (%)</label>
+        <div className="relative">
+          <input id={id} name={id} type="number" inputMode="decimal" min={0} max={100} step="0.5" defaultValue={Number(s[`${prefix}_cashback_pct`]) || ''} placeholder="0" className="input pr-8" />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">%</span>
+        </div>
+        <FieldError state={state} name={id} />
+      </div>
+      <p className="text-[12.5px] leading-relaxed text-muted">
+        Do you give customers money back for paying by {name} (e.g. <b>10</b>)? Write the %. Every {name}-paid order then keeps its cashback (e.g. ৳100 on ৳1,000), shown on the payment, and <b>Accounting</b> takes it off your profit. Leave empty or 0 for none. A new % applies to new payments and to paid orders that have no cashback yet.
+      </p>
+    </div>
+  );
+}
+
 /** Settings → Payments: cash on delivery, manual bKash / Nagad and the bKash / Nagad merchant gateways. */
 export function PaymentSettingsForm({ settings: s }: { settings: PaymentSettingsView }) {
   const { state, onSubmit, pending } = useKeepValuesAction(savePaymentSettings);
@@ -65,8 +87,10 @@ export function PaymentSettingsForm({ settings: s }: { settings: PaymentSettings
         </div>
         <Switch name="bkashManual" label="bKash — manual" checked={s.bkash_manual} />
         <Wallet prefix="bkash" name="bKash" s={s} state={state} />
+        <Cashback prefix="bkash" name="bKash" s={s} state={state} />
         <Switch name="nagadManual" label="Nagad — manual" checked={s.nagad_manual} />
         <Wallet prefix="nagad" name="Nagad" s={s} state={state} />
+        <Cashback prefix="nagad" name="Nagad" s={s} state={state} />
       </section>
 
       <section className="card space-y-4 p-5">
